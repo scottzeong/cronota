@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#F5F1E8" />
+<title>BRRemover · 아웃그리드 배경 지우기</title>
+<meta name="description" content="사진의 배경을 지우고 투명 PNG나 새 배경으로 저장하는 도구. AI 자동 지우기(기기 안에서 실행), 단색 배경, 그려서 나누기, 크로마키, 브러시·마술봉·올가미 손질. 사진은 서버로 올리지 않아요." />
+<!-- Fonts: outgrid's own files first (fonts/ next to this page), public CDN as a fallback. -->
+<style>
+  @font-face { font-family: "wantedSans"; src: url("fonts/WantedSansVariable.woff2") format("woff2"); font-weight: 100 800; font-style: normal; font-display: swap; }
+  @font-face { font-family: "maruBuri"; src: url("fonts/MaruBuri-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: "maruBuri"; src: url("fonts/MaruBuri-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23244D3A'/%3E%3Crect x='13' y='17' width='38' height='30' rx='5' fill='none' stroke='%23F5F1E8' stroke-width='3.5'/%3E%3Ccircle cx='24' cy='27' r='3.5' fill='%23D9C8A9'/%3E%3Cpath d='M15 43l11-10 8 7 5-4 10 8' fill='none' stroke='%23F5F1E8' stroke-width='3.5' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #F5F1E8;
+    --surface: #FCFAF5;
+    --paper: #FFFDF8;
+    --ink: #1C2824;
+    --ink-2: #33403A;
+    --muted: #5E665F;
+    --faint: #9A9F95;
+    --hair: #E3DCCB;
+    --hover: #F0EADD;
+    --press: #E7DFCD;
+    --dark: #244D3A;
+    --dark-2: #1B3B2C;
+    --river: #3E6F73;
+    --clay: #8A5A3B;
+    --sand: #D9C8A9;
+    --focus: #8A5A3B;
+    --danger: #963F3B;
+    --rec: #B5443B;
+    --mint: #E8EFE8;
+    --shadow: 0 1px 0 rgba(28,40,36,.03), 0 18px 40px -30px rgba(28,40,36,.30);
+    --sans: "wantedSans", "Wanted Sans Variable", "Wanted Sans", -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --serif: "maruBuri", "MaruBuri", "Batang", "Noto Serif KR", serif;
+    --r-sm: 10px;
+    --r-md: 13px;
+    --r-lg: 20px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--sans); word-break: keep-all; background: var(--bg); color: var(--ink);
+    font-size: 14px; letter-spacing: -0.005em; -webkit-font-smoothing: antialiased;
+    min-height: 100dvh; display: flex; flex-direction: column;
+  }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: default; opacity: .35; }
+  input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2.5px solid var(--focus); outline-offset: 3px; }
+  ::selection { background: rgba(36,77,58,.16); }
+  svg.i { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  svg.i.sm { width: 16px; height: 16px; }
+  .muted { color: var(--faint); }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Header ---------- */
+  .top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
+  .top-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px 8px; display: flex; align-items: center; gap: 14px; }
+  .brand { display: flex; align-items: center; gap: 12px; flex: none; text-decoration: none; color: inherit; }
+  .logo { display: block; height: 34px; width: auto; flex: none; }
+  .app-name { font-family: var(--serif); font-weight: 600; font-size: 23px; letter-spacing: -.02em; color: var(--dark); line-height: 1; padding-left: 12px; border-left: 1.5px solid var(--hair); }
+  .app-name small { display: block; font-family: var(--sans); font-size: 11px; font-weight: 500; color: var(--faint); letter-spacing: 0; margin-top: 4px; }
+  .head-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 999px; display: grid; place-items: center; color: var(--ink-2); transition: background .15s, color .15s; flex: none; }
+  .icon-btn:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+
+  /* ---------- Buttons ---------- */
+  .btn { height: 38px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; font-size: 13.5px; background: var(--hover); color: var(--ink-2); white-space: nowrap; transition: background .15s, box-shadow .15s; flex: none; }
+  .btn:hover:not(:disabled) { background: var(--press); }
+  .btn.primary { background: var(--dark); color: var(--surface); box-shadow: 0 8px 18px -10px rgba(36,77,58,.7); }
+  .btn.primary:hover:not(:disabled) { background: var(--dark-2); }
+  .btn.clay { background: var(--clay); color: var(--surface); }
+  .btn.clay:hover:not(:disabled) { background: #74492F; }
+  .btn.ghost { background: none; color: var(--muted); }
+  .btn.ghost:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+  .btn.line { background: var(--surface); box-shadow: inset 0 0 0 1px var(--hair); }
+  .btn.line:hover:not(:disabled) { background: var(--hover); }
+  .btn.sm { height: 32px; padding: 0 12px; font-size: 12.5px; gap: 5px; }
+  .btn.block { width: 100%; }
+  .btn.danger { color: var(--danger); }
+  .btn.rec { background: var(--rec); color: #fff; }
+
+  /* ---------- Tabs ---------- */
+  .tabs-wrap { max-width: 1440px; margin: 0 auto; padding: 4px 24px 10px; display: flex; align-items: center; gap: 12px; }
+  .tabs { display: flex; gap: 2px; padding: 4px; background: var(--press); border-radius: 999px; overflow-x: auto; scrollbar-width: none; flex: none; max-width: 100%; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { height: 34px; padding: 0 15px; border-radius: 999px; font-weight: 600; font-size: 13px; color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: background .15s, color .15s; flex: none; }
+  .tab svg.i { width: 16px; height: 16px; }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { background: var(--dark); color: var(--surface); box-shadow: 0 6px 14px -8px rgba(36,77,58,.6); }
+  .tab .n { font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: rgba(28,40,36,.08); display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+  .tab .n.warn { background: var(--rec); color: #fff; }
+  .tab[aria-selected="true"] .n:not(.warn) { background: rgba(255,255,255,.18); }
+  .applied { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; align-items: center; }
+  .applied::-webkit-scrollbar { display: none; }
+  .achip { height: 28px; padding: 0 11px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--mint); color: var(--dark); white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; flex: none; font-variant-numeric: tabular-nums; }
+  .achip.warn { background: #F3E7DC; color: var(--clay); }
+  .achip.bad { background: #F6E1DC; color: var(--rec); }
+  .achip svg.i { width: 14px; height: 14px; }
+
+  /* ---------- Layout ---------- */
+  main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 24px 24px; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; height: calc(100dvh - 122px); min-height: 520px; }
+  .panel { background: var(--surface); border-radius: var(--r-lg); display: flex; flex-direction: column; min-height: 0; overflow: hidden; box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .wbar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--hair); flex-wrap: wrap; row-gap: 8px; min-height: 59px; }
+  .wbar .count { font-size: 13px; color: var(--muted); margin: 0 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .wbar .count b { color: var(--ink); font-weight: 600; }
+  .grow { flex: 1; }
+  .sep { width: 1px; height: 20px; background: var(--hair); margin: 0 4px; flex: none; }
+  .tool { height: 36px; min-width: 36px; padding: 0 9px; border-radius: var(--r-sm); display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink-2); font-size: 12.5px; font-weight: 600; transition: background .15s, color .15s; flex: none; white-space: nowrap; }
+  .tool:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+  .tool[aria-pressed="true"] { background: var(--dark); color: var(--surface); }
+  .tool.danger:hover:not(:disabled) { color: var(--danger); }
+  .tool.prim { background: var(--dark); color: var(--surface); padding: 0 13px; border-radius: 999px; }
+  .tool.prim:hover:not(:disabled) { background: var(--dark-2); color: var(--surface); }
+  .scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; position: relative; }
+  .wk-nav { display: flex; align-items: center; gap: 2px; }
+  .wk-lbl { font-weight: 700; font-size: 14px; color: var(--ink); padding: 0 8px; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 0; }
+  .wk-lbl small { font-weight: 600; font-size: 11.5px; color: var(--clay); margin-left: 6px; }
+  .search { position: relative; flex: 1 1 180px; max-width: 280px; min-width: 140px; }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); width: 16px; height: 16px; pointer-events: none; }
+  .search .inp { padding-left: 36px; height: 36px; }
+  /* ---------- Generic list rows / cards ---------- */
+  .pad { padding: 14px 18px 20px; }
+  .grp { margin-bottom: 16px; }
+  .grp-h { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--clay); letter-spacing: .04em; margin: 4px 2px 8px; }
+  .grp-h .v { color: var(--faint); font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .grp-h .grow { flex: 1; height: 1px; background: var(--hair); }
+  .grp-h button { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0; padding: 4px 8px; border-radius: 999px; }
+  .grp-h button:hover { background: var(--hover); color: var(--ink); }
+  .rows { border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--hair); overflow: hidden; }
+  .si { display: flex; align-items: center; gap: 10px; padding: 9px 10px 9px 12px; border-bottom: 1px solid var(--hover); cursor: pointer; min-height: 52px; }
+  .si:last-child { border-bottom: 0; }
+  .si:hover { background: var(--paper); }
+  .ck { width: 24px; height: 24px; border-radius: 999px; box-shadow: inset 0 0 0 1.6px var(--sand); display: grid; place-items: center; flex: none; color: transparent; }
+  .ck svg { width: 15px; height: 15px; stroke-width: 2.4; }
+  .si.done .ck { background: var(--dark); box-shadow: none; color: #fff; }
+  .si .tx { flex: 1; min-width: 0; }
+  .si .nm { font-weight: 600; font-size: 14px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .si .q { font-weight: 700; color: var(--dark); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .si .mt { font-size: 11.5px; color: var(--faint); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .si.done .nm { text-decoration: line-through; color: var(--faint); }
+  .si.done .q { color: var(--faint); }
+  .si.dim { cursor: default; }
+  .si.dim .nm { color: var(--muted); }
+  .mini { width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; color: var(--faint); flex: none; }
+  .mini:hover { background: var(--hover); color: var(--ink); }
+  .mini.danger:hover { color: var(--danger); }
+  .mini svg { width: 16px; height: 16px; }
+  .tagb { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--mint); color: var(--dark); white-space: nowrap; }
+  .tagb.warn { background: #F3E7DC; color: var(--clay); }
+  .tagb.bad { background: #F6E1DC; color: var(--rec); }
+  .tagb.gray { background: var(--hover); color: var(--muted); }
+  .addline { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto; gap: 6px; margin-bottom: 14px; }
+  .progress { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 14px; }
+  .progress .bar { flex: 1; }
+  .progress b { color: var(--ink); }
+  .bar { height: 8px; border-radius: 8px; background: var(--press); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--dark); border-radius: 8px; transition: width .2s; }
+  .linkbtn { font-size: 12px; font-weight: 600; color: var(--dark); padding: 6px 10px; border-radius: 999px; background: var(--mint); white-space: nowrap; flex: none; }
+  .linkbtn:hover { background: #DCE7DD; }
+  .empty { padding: 50px 24px; text-align: center; color: var(--faint); font-size: 13px; line-height: 1.7; }
+  .empty b { display: block; font-family: var(--serif); color: var(--dark); font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .empty .btn { margin-top: 14px; }
+  .seg { display: flex; padding: 3px; gap: 2px; background: var(--press); border-radius: 999px; flex-wrap: wrap; }
+  .seg button { flex: 1; height: 30px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 0 10px; white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--dark); box-shadow: 0 2px 6px -3px rgba(28,40,36,.3); }
+  .seg button .n { font-size: 11px; color: var(--faint); margin-left: 3px; font-variant-numeric: tabular-nums; }
+  /* ---------- Side panel ---------- */
+  #side .ph { padding: 16px 20px 12px; border-bottom: 1px solid var(--hair); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #side .ph h2 { margin: 0; font-family: var(--serif); font-size: 19px; font-weight: 600; color: var(--dark); letter-spacing: -.02em; }
+  #side .ph p { margin: 3px 0 0; font-size: 12px; color: var(--faint); }
+  #side .collapse { display: none; }
+  .pbody { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 20px; overscroll-behavior: contain; }
+  .sec { padding: 16px 0; border-bottom: 1px solid var(--hair); }
+  .sec:last-child { border-bottom: 0; }
+  .sec h3 { margin: 0 0 10px; font-size: 12px; font-weight: 700; color: var(--clay); letter-spacing: .04em; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sec h3 .v { color: var(--faint); font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .sec p.hint { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btns.g2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .btns.g2 .btn { width: 100%; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  .field > label, .field > .lbl { font-size: 12px; font-weight: 600; color: var(--ink-2); display: flex; justify-content: space-between; gap: 6px; }
+  .field > label .v, .field > .lbl .v { color: var(--faint); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .inp, select.inp { width: 100%; height: 40px; border: 0; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); border-radius: 999px; padding: 0 14px; font-size: 13.5px; outline: none; transition: box-shadow .15s; min-width: 0; }
+  textarea.inp { height: auto; border-radius: 16px; padding: 10px 14px; line-height: 1.6; resize: vertical; }
+  select.inp { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E665F' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; padding-right: 34px; }
+  .inp:focus { box-shadow: inset 0 0 0 1.5px var(--dark), 0 0 0 4px rgba(36,77,58,.08); }
+  .inp.tc { text-align: center; font-variant-numeric: tabular-nums; padding: 0 6px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .num { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); border-radius: 999px; height: 40px; }
+  .num button { height: 34px; width: 34px; border-radius: 999px; display: grid; place-items: center; color: var(--muted); margin: 3px; }
+  .num button:hover { background: var(--hover); color: var(--ink); }
+  .num input { border: 0; background: none; text-align: center; width: 100%; height: 100%; outline: none; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 0; -moz-appearance: textfield; }
+  .num input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .num svg.i { width: 15px; height: 15px; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; padding: 6px 0; }
+  .switch small { display: block; font-size: 11.5px; font-weight: 500; color: var(--faint); margin-top: 2px; line-height: 1.45; }
+  .switch input { appearance: none; -webkit-appearance: none; width: 40px; height: 24px; border-radius: 999px; background: var(--sand); position: relative; cursor: pointer; transition: background .15s; flex: none; margin: 0; }
+  .switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: #fff; transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .switch input:checked { background: var(--dark); }
+  .switch input:checked::after { transform: translateX(16px); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { height: 32px; padding: 0 12px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); font-size: 12.5px; font-weight: 600; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+  .chip:hover { background: var(--hover); }
+  .chip[aria-pressed="true"] { background: var(--dark); color: var(--surface); box-shadow: none; }
+  .chip small { color: var(--faint); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .chip.warn { background: #FBF3EA; box-shadow: inset 0 0 0 1px #E5C9AE; color: var(--clay); }
+  .chip .x { width: 18px; height: 18px; border-radius: 999px; display: grid; place-items: center; color: var(--faint); margin-right: -6px; }
+  .chip .x:hover { background: var(--press); color: var(--danger); }
+  .chip .x svg { width: 12px; height: 12px; }
+  .note { font-size: 12px; padding: 10px 12px; border-radius: var(--r-md); background: var(--hover); color: var(--muted); line-height: 1.6; margin-top: 10px; }
+  .note.ok { background: #E8F0E9; color: var(--dark); }
+  .note.warn { background: #F3E7DC; color: #6E4429; }
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .kpi { border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--hair); padding: 10px 12px; min-width: 0; cursor: default; text-align: left; }
+  button.kpi { cursor: pointer; }
+  button.kpi:hover { background: var(--paper); }
+  .kpi .k { font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .kpi .v { font-size: 22px; font-weight: 700; letter-spacing: -.03em; margin-top: 3px; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+  .kpi .v small { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 2px; letter-spacing: 0; }
+  .slist { display: flex; flex-direction: column; gap: 6px; }
+  .sitem { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: var(--r-md); background: #fff; box-shadow: inset 0 0 0 1px var(--hair); font-size: 13px; text-align: left; width: 100%; }
+  button.sitem:hover { background: var(--paper); }
+  .sitem .tx { flex: 1; min-width: 0; }
+  .sitem .tx b { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sitem .tx small { display: block; font-size: 11.5px; color: var(--faint); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sitem .r { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12.5px; color: var(--ink-2); }
+  .mbars { display: flex; align-items: flex-end; gap: 6px; height: 90px; margin: 6px 0 4px; }
+  .mbars div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .mbars i { width: 100%; max-width: 34px; background: var(--sand); border-radius: 5px 5px 2px 2px; min-height: 2px; }
+  .mbars div.cur i { background: var(--dark); }
+  /* ---------- Dialogs ---------- */
+  dialog { border: 0; border-radius: 22px; padding: 0; width: min(520px, calc(100vw - 32px)); background: var(--surface); box-shadow: 0 0 0 1px var(--hair), 0 30px 70px -30px rgba(28,40,36,.45); color: var(--ink); }
+  dialog.wide { width: min(640px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(28,40,36,.32); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+  .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 20px 22px 8px; }
+  .dlg-head h2 { margin: 0; font-family: var(--serif); font-size: 20px; font-weight: 600; letter-spacing: -.02em; color: var(--dark); min-width: 0; }
+  .dlg-head h2 small { display: block; font-family: var(--sans); font-size: 12px; font-weight: 500; color: var(--faint); margin-top: 4px; letter-spacing: 0; }
+  .dlg-body { padding: 8px 22px 22px; display: flex; flex-direction: column; gap: 14px; max-height: 76vh; overflow-y: auto; }
+  .dlg-body p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.65; }
+  .dlg-body .sec { padding: 12px 0; }
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  .btn-row .grow { flex: 1; }
+  .help h4 { margin: 4px 0 6px; font-size: 12px; font-weight: 700; color: var(--clay); letter-spacing: .04em; }
+  .help ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); line-height: 1.75; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px; align-items: center; }
+  kbd { font-family: var(--sans); font-size: 11.5px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px var(--hair), 0 1px 0 var(--hair); color: var(--ink-2); white-space: nowrap; }
+  .plist { display: flex; flex-direction: column; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--hair); overflow: hidden; max-height: 42vh; overflow-y: auto; }
+  .prow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--hover); text-align: left; width: 100%; min-height: 50px; }
+  .prow:last-child { border-bottom: 0; }
+  .prow:hover { background: var(--paper); }
+  .prow .tx { flex: 1; min-width: 0; }
+  .prow .tx b { font-weight: 600; font-size: 14px; }
+  .prow .tx small { display: block; font-size: 11.5px; color: var(--faint); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prow .add { width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; background: var(--mint); color: var(--dark); flex: none; }
+  .prow.in .add { background: var(--dark); color: #fff; }
+  .cur-dishes { display: flex; flex-wrap: wrap; gap: 6px; min-height: 32px; align-items: center; }
+  .cur-dishes .empty-t { font-size: 12.5px; color: var(--faint); }
+  .ings { list-style: none; margin: 0; padding: 0; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--hair); overflow: hidden; }
+  .ings li { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--hover); font-size: 13.5px; }
+  .ings li:last-child { border-bottom: 0; }
+  .ings li .nm { flex: 1; font-weight: 600; }
+  .ings li .q { font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .ings li .st { width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center; flex: none; }
+  .ings li .st svg { width: 13px; height: 13px; stroke-width: 2.4; }
+  .ings li.have .st { background: var(--dark); color: #fff; }
+  .ings li.miss .st { box-shadow: inset 0 0 0 1.6px var(--sand); }
+  .ings li.pan .st { background: var(--hover); color: var(--faint); }
+  .steps { margin: 0; padding-left: 22px; font-size: 13.5px; line-height: 1.75; color: var(--ink-2); }
+  .steps li { padding-left: 4px; margin-bottom: 4px; }
+  .rmeta { display: flex; gap: 6px; flex-wrap: wrap; }
+  .inline-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
+  .checks { display: flex; flex-direction: column; gap: 2px; }
+  .checks label { display: flex; align-items: center; gap: 10px; padding: 7px 4px; font-size: 13.5px; cursor: pointer; border-radius: 10px; }
+  .checks label:hover { background: var(--hover); }
+  .checks input { width: 18px; height: 18px; accent-color: var(--dark); }
+  .checks small { color: var(--faint); margin-left: auto; font-size: 12px; }
+  /* ---------- Toast ---------- */
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--dark); color: var(--surface); padding: 11px 18px; border-radius: 999px; box-shadow: 0 14px 30px -14px rgba(28,40,36,.55); font-size: 13px; font-weight: 600; z-index: 200; display: none; align-items: center; gap: 14px; max-width: calc(100vw - 32px); }
+  #toast.show { display: flex; }
+  #toast.err { background: var(--danger); }
+  #toast button { color: var(--sand); font-weight: 600; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+
+  .foot { max-width: 1440px; margin: 0 auto; padding: 0 24px 16px; font-size: 11.5px; color: var(--faint); display: flex; gap: 6px; align-items: center; }
+  .foot svg { width: 13px; height: 13px; }
+  #printArea { display: none; }
+  /* ---------- BRRemover ---------- */
+  main { flex: 0 0 auto; grid-template-rows: minmax(0, 1fr); }
+  #work { overflow: hidden; }
+  .stage { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #EDE7DA; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .stage canvas#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .stage.hand canvas#cv { cursor: grab; }
+  .stage.panning canvas#cv { cursor: grabbing; }
+  .stage.paint canvas#cv { cursor: none; }
+  .stage.pick canvas#cv, .stage.wand canvas#cv, .stage.lasso canvas#cv { cursor: crosshair; }
+  .pvwrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .pvwrap canvas { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; border-radius: 4px; box-shadow: 0 0 0 1px rgba(28,40,36,.08), 0 18px 40px -26px rgba(28,40,36,.5); }
+  .checker { background-color: #fff; background-image: linear-gradient(45deg, #E6E1D6 25%, transparent 25%), linear-gradient(-45deg, #E6E1D6 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #E6E1D6 75%), linear-gradient(-45deg, transparent 75%, #E6E1D6 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
+  .pvinfo { position: absolute; left: 12px; bottom: 10px; font-size: 11.5px; font-weight: 600; color: var(--muted); background: rgba(252,250,245,.9); padding: 4px 10px; border-radius: 999px; box-shadow: 0 0 0 1px var(--hair); font-variant-numeric: tabular-nums; }
+  .zoomv { font-size: 12px; font-weight: 600; color: var(--muted); min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
+  .drop { position: absolute; inset: 0; margin: 18px; border: 2px dashed var(--sand); border-radius: 24px; padding: 30px 24px; text-align: center; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; transition: border-color .15s, background .15s; overflow: auto; }
+  .drop.over, body.dragging .drop { border-color: var(--dark); background: var(--mint); }
+  .drop .big { width: 64px; height: 64px; border-radius: 20px; background: var(--mint); color: var(--dark); display: grid; place-items: center; margin: 0 auto 14px; }
+  .drop .big svg.i { width: 30px; height: 30px; }
+  .drop h1 { margin: 0 0 8px; font-family: var(--serif); font-weight: 600; font-size: 24px; color: var(--dark); letter-spacing: -.02em; }
+  .drop p { margin: 0 auto 18px; max-width: 520px; color: var(--muted); line-height: 1.7; font-size: 13.5px; }
+  .drop .btns { justify-content: center; }
+  .feat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 640px; margin: 22px auto 0; text-align: left; }
+  .feat div { background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px var(--hair); padding: 12px 14px; font-size: 12px; color: var(--muted); line-height: 1.55; }
+  .feat b { display: block; color: var(--ink); font-size: 13px; margin-bottom: 3px; }
+  .busy { position: absolute; inset: 0; background: rgba(245,241,232,.82); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); display: grid; place-items: center; z-index: 5; }
+  .busy .box { background: var(--surface); border-radius: 20px; box-shadow: 0 0 0 1px var(--hair), var(--shadow); padding: 20px 22px; width: min(380px, calc(100% - 32px)); text-align: center; }
+  .busy .box b { display: block; font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--dark); margin-bottom: 4px; }
+  .busy .box small { display: block; font-size: 12px; color: var(--muted); margin-bottom: 12px; line-height: 1.55; min-height: 18px; font-variant-numeric: tabular-nums; }
+  .busy .bar { margin-bottom: 12px; }
+  .busy .bar.ind i { width: 35% !important; animation: indet 1.2s ease-in-out infinite; }
+  @keyframes indet { 0% { transform: translateX(-100%); } 100% { transform: translateX(290%); } }
+  .spin { width: 28px; height: 28px; border-radius: 999px; border: 3px solid var(--press); border-top-color: var(--dark); animation: rot .8s linear infinite; margin: 0 auto 12px; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  .strip { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--hair); overflow-x: auto; scrollbar-width: thin; align-items: center; min-height: 78px; flex: none; }
+  .thumb { position: relative; width: 58px; height: 58px; border-radius: 12px; flex: none; overflow: hidden; cursor: pointer; box-shadow: 0 0 0 1px var(--hair); }
+  .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+  .thumb.on { box-shadow: 0 0 0 2.5px var(--dark); }
+  .thumb .dot { position: absolute; left: 4px; top: 4px; width: 9px; height: 9px; border-radius: 999px; background: var(--dark); box-shadow: 0 0 0 2px #fff; }
+  .thumb .rm { position: absolute; right: 2px; top: 2px; width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center; background: rgba(28,40,36,.6); color: #fff; opacity: 0; transition: opacity .15s; }
+  .thumb .rm svg { width: 12px; height: 12px; stroke-width: 2.2; }
+  .thumb:hover .rm, .thumb.on .rm { opacity: 1; }
+  .addth { width: 58px; height: 58px; border-radius: 12px; flex: none; display: grid; place-items: center; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--sand); background: var(--paper); }
+  .addth:hover { color: var(--dark); background: var(--mint); }
+  .rng { width: 100%; -webkit-appearance: none; appearance: none; height: 26px; background: none; margin: 0; }
+  .rng::-webkit-slider-runnable-track { height: 5px; border-radius: 5px; background: var(--press); }
+  .rng::-moz-range-track { height: 5px; border-radius: 5px; background: var(--press); }
+  .rng::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 999px; background: var(--dark); margin-top: -7.5px; box-shadow: 0 0 0 3px var(--surface), 0 2px 6px rgba(28,40,36,.3); }
+  .rng::-moz-range-thumb { width: 20px; height: 20px; border-radius: 999px; background: var(--dark); border: 3px solid var(--surface); }
+  .mcards { display: grid; gap: 6px; margin-bottom: 10px; }
+  .mcard { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); width: 100%; }
+  .mcard:hover { background: var(--paper); }
+  .mcard .ic { width: 32px; height: 32px; border-radius: 10px; background: var(--hover); color: var(--muted); display: grid; place-items: center; flex: none; }
+  .mcard .tx { flex: 1; min-width: 0; }
+  .mcard b { display: block; font-size: 13.5px; font-weight: 600; }
+  .mcard small { display: block; font-size: 11.5px; color: var(--faint); line-height: 1.5; margin-top: 2px; }
+  .mcard[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--dark); background: var(--mint); }
+  .mcard[aria-pressed="true"] .ic { background: var(--dark); color: #fff; }
+  .mstat { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .mstat .tagb { flex: none; }
+  .mstat button { font-size: 11.5px; font-weight: 600; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sw { width: 30px; height: 30px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(28,40,36,.16); flex: none; }
+  .sw[aria-pressed="true"] { box-shadow: inset 0 0 0 1px rgba(28,40,36,.16), 0 0 0 2px var(--surface), 0 0 0 4px var(--dark); }
+  .cpick { position: relative; width: 30px; height: 30px; border-radius: 999px; overflow: hidden; flex: none; box-shadow: inset 0 0 0 1px var(--hair); background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red); }
+  .cpick input { position: absolute; inset: -6px; width: 44px; height: 44px; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+  .crow { display: flex; align-items: center; gap: 8px; }
+  .crow .lbl { font-size: 12px; font-weight: 600; color: var(--ink-2); flex: none; min-width: 34px; }
+  .crow code { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pane[hidden] { display: none !important; }
+  .toolopt[hidden] { display: none !important; }
+  .stack { display: flex; flex-direction: column; gap: 8px; }
+  .kbdrow { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--ink-2); }
+  .wbar .seg { flex-wrap: nowrap; }
+  .wbar .seg button { flex: none; height: 30px; padding: 0 11px; }
+  #cmpBtn.on { background: var(--clay); color: #fff; }
+  @media (max-width: 999px) {
+    #work { min-height: 0; }
+    .stage { height: 62vh; min-height: 340px; flex: none; }
+  }
+  @media (max-width: 760px) {
+    .feat { grid-template-columns: 1fr; }
+    .drop h1 { font-size: 20px; }
+    .stage { height: 56vh; }
+    .wbar .seg button { padding: 0 8px; }
+  }
+  @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr) 320px; } }
+  @media (max-width: 999px) {
+    main { display: flex; flex-direction: column; height: auto; min-height: 0; padding: 0 12px 16px; }
+    #side .collapse { display: grid; }
+    #side.closed .pbody { display: none; }
+    #side.closed .ph { border-bottom: 0; }
+    .pbody { overflow: visible; }
+    .scroll { overflow: visible; }
+    .tabs-wrap { padding: 2px 12px 10px; }
+    .top-inner { padding: 12px 12px 6px; gap: 8px; }
+    .foot { padding: 0 12px 12px; }
+    .pad { padding: 12px; }
+    #work { min-height: 72vh; }
+    #work .view { overflow: visible; }
+  }
+  @media (max-width: 760px) {
+    .logo { height: 27px; }
+    .app-name { font-size: 19px; padding-left: 10px; }
+    .app-name small { display: none; }
+    .tool .t { display: none; }
+    .tabs-wrap { flex-direction: column; align-items: stretch; gap: 8px; }
+    .brand { min-width: 0; overflow: hidden; }
+    .app-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .head-actions { gap: 0; }
+    .icon-btn { width: 34px; height: 34px; }
+  }
+  @media (max-width: 430px) {
+    .logo { height: 23px; }
+    .app-name { font-size: 17px; padding-left: 8px; }
+    .icon-btn { width: 31px; height: 31px; }
+    .icon-btn svg.i { width: 17px; height: 17px; }
+    .top-inner { gap: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="./" aria-label="BRRemover">
+      <img class="logo" alt="OUTGRID" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeEAAABsCAYAAABdEwq8AAABe2lDQ1BJQ0MgUHJvZmlsZQAAeJx1kb9LQlEUxz9aoVlhUENDg4Q1WZhB1NKg9AuqQQ2yWvT5K1B7vGdEtAatQkHU0q+h/oJag+YgKIogmqOxqKXkdZ4KSuS5nHs+93vvOdx7LljDGSWrN3ohm8trwUm/ayGy6LK90YwDJ3bsUUVXZ0MTYera1wMWM971m7Xqn/vXWuIJXQGLXXhMUbW88JTwzHpeNXlXuFNJR+PC58IeTS4ofG/qsTK/mpwq84/JWjgYAGu7sCtVw7EaVtJaVlhejjubWVMq9zFf0prIzYck9oh3oxNkEj8uphknwDCDjMo8TD8+BmRFnXxvKX+OVclVZFbZQGOFFGnyeERdk+oJiUnREzIybJj9/9tXPTnkK1dv9UPTi2F89IJtB4oFw/g+NoziCTQ8w1Wumr96BCOfoheqmvsQnFtwcV3VYntwuQ1dT2pUi5akBnFrMgnvZ9AWgY5bcCyVe1bZ5/QRwpvyVTewfwB9ct65/AsLKWe8wiDFZwAARnJJREFUeNrtnXecXFXZx7/nnHtndja72d1UOhiKEEgIIBhiyKSQBAQUxH1RUbFg5VXkRWyIy6qAvvaCBVBEXrAsKiJISSCZFBJDSSUJPdSQhCTbsmXuPee8f9w7s7MpJDszuzu7ub+PI5uZW0/7Pc9zniLU1JnrkXI01hhAYLEAICwCS+afYLHCZv8ODun+7+D3XX+z4fUIrydy7mFzzic8R2DD43PO7/rNdjvX5twz9xybc92dfrfhOaLb+3Rdr/t1uv7udrztag8R/jv7tLt839UGXW3avT27tdcu7biHNhQ224JYu1O7dt0ntz3tLu1lsabr2tk2ynknkfM8u/1ehNfYqY1M13N2fzazaxuFo8/s3EZCBL91tVHYEpnn3al/DIDJeY5MW+S20U7vKHLawwgLOuyrnOc2O7WbEBZjdm0fYYJriJ361uS2eXiP3OMEFsLrZb4XwXEic30NSBm0BqZRabvRCqGQMjtJI0SIMHAghGcdhKhBiGqQ4be7HLbbP3f7hdiX82T3c2QeD967zVIKD9H/79fjU1UPLrTTsbbrq90Oh56MEWl7+Cy7u5fct2eQcvfvJvflHeRuHlPtpnlk9z9t2A++3aElEoEilFIiRIgwwGBVpwPWxxgTakgiapX8mzNqgsEprJbc0wQztRPEsGjKRogwkFnDCgdLGY6SWPsWdDIA+MX267P2tgBj9/ln2xvXL5Q4RE+v7+zTM1tr8rj2wBeuBIA1WKsR+diSIkSIUCJzWTsgXkXrzmCxsV02aZsllS5yEVZ0Xwq6HQfk/C4y3wuRs5ztemzXcd3vlT02e1zO7znH2p2fKXvLXZ/f7vx8YmdNR+yBRIqgLYlCdCvRo59FcUZH7+mF4q05z/f3hdgFSimkDPrHlqiw2FuP5KUrw4aMVOEIEQayJqxbYqczrFOQTndNZq8q+NtPC4YBvh/82/PCY6pBh9+Vh99pHZ4Tfm8ru45J6O7H6LLgv0Z33TMe/m1M+N9Y938ncv7Wbs75out7gJjJOS/e9Zs1gljXi8eI5dzLdh0DEMucH8NaG7jmZK9jc45xRPYcY4O/XbfrGGuFzZ7nCJzM89vu13KU6HoGK7rOVwInfK7wO2tV8LdDt/tgVfC3Cp83ex3VdZza6dq55zs7Xcdagcp9TtX92RQCVNg+OccpwEqRFZ4souv78DrknoNAii4yMQwTkhsQwtnDFokFscVa86jVZpXw5CtI2wY4WJsA4sE+6U4aeNCPXYKhRSBzniHYcBWBcNatfwRSdv0dyIXZv621AomQO30fCqw5gqoV4Z5ueH3Z9ffOAmvm+6BtAqkl015CyNBpbARCXBRtI0WIMNCV4QgRSgmT3lOpYu1bkDL+lgQj6MCy0QpWYcViKVnku+JJHnigc39oJid51mTrioX4vkYIFQ2cCBEGpCbcWUrmrCI9R11eP/Uq1q4dPMLO5s298y5btkhGjjSY2KFKsW6vJAyBd3LmYwz4/g4Lq4S1i5Es0MSe5JH7Xut2zimnuFRUKBIJy5YthoqKgeVQl0go2tu1kolZKHFfRMIRIgx8Eo4QoRQgAcMZsw5Vyj67TySc65xlrURK2Y2UtW60gpXWikVSsVALs5w5czbvIvwlk4pRoywNDYZS90KsrVU0NGg1dfZsHPlARMIRIgxsEnaiVogwgCGyBCREkIjE93NJuVpImRRSJjEG5dvtdvqsVcKyGGEXae0uJ/XvN0il/AFLyhEiRBjQiEg4wv5EyjVCyiQZUrZ+k502a7XALsbKhdqqJyJSjhAhQkTCESL0DSlXCSknI+RkrPmq8v0mO23WKmFZhLQLNfpJHnlkU0TKESJEiEg4QoS+IeUzEPIMrPm60iI0X4tFWBZqN9xTjkg5QoQIEQlHiNDrpNzdfO3bRjt99iqLXSytXKSNfDIyX++lgYUIPjn/hq5qIEEJDRuGtkfyS4SIhCNEiEh5z6RcLaScIqScgjEovGY7bdYqIewirFr4lqScSunBTsgZwpVCYK1FG4Pv+0EGNG3AGrrS44YJ66QEpUAqlKNQSiIQGGuxxvR6gykps4JBf8BaG7xrHwkgUsowN07PYazFGFPS7Zwr0A0UoW4gkrCktlbsEq86alTQ4rv7vqHBEpWaGVSLfR9NsL2R8lAh5WSknIwxX1P4TXb6rJXBnjILtbRP7sZ8PeiQWdjTvo/t7ATPA6UQiQQjqqs4aPhwRlRVURaLMSSRIO46dKTTdHoezW1tbNq2nW3NLWxpakI3twThZbEYKh7HUQpjTFhJsvjjKN3aClr310AOBBDXRTlO8K4FEN2+vK/X0QGdeeazicdx4vEezz0hBOm2tmBc9PJ0RUmQClwHx3FQUmIJqo6WKikPBBIW1NZKNm8W4WJmaGjI70rJpFNCZsJAmGhosD3LIlJPcN5YC/XFn621tQHp9Oi56qGuLkhK0tDQqyuatRatNa7rZjWuPtQk9mVPeQpCTsEalK+322mzVgqpFmvf3ELqwQ101UEa4CYDkCFBeuECW15Tw7hjjmHSuOOZPP4Ejjn0UA4cNoxhQ4e+Zfp1bQzNO3bw8uYtrN3wEsvWrWf+8hWsefFFOhsbIR4nVlYWZo8t3pD3PY+zppzBUQcfBDkm817X1rC0dXSyo72dV7e8yUtvbOLVLVvQLS3gujiJBFIIdBHfVQiBn05zwtFHMXncCbhOz5Z+z/dZtGoNa55/HicW2+f5lrnv6SdNYMJRR+Ko3glp7/Q82js7ebOpmY1bt/Lqli28ub0Rv70DpIB4GbGYG2j0fWBh6elcKk10kUH3Rf3Mcw9z0t7hRtmjhGAMlmFYW2ERFWHS3VaEaAGx1VrzgoTnfKteIvXAq/t0/f1cyexHgthrsg5rLTHXZUhZnK1b3gzMnK6LiMVwHQch+s6Muef1dafkIUJAPI5ta/uYmT/nNpJJpyDNuASSdSil8LWPaW2DRBmnjz2O/5o+lXMnnR4Q2m7QTVDK6VUZmrB3J2ytfuFF7pq/gLvmpVj33HMgJbHy8qxmU8jzp5tb+MT7zud3X72y3yddS1sb619+hfnLV/CPBYtYsnoN+D7ukCEgRMGChwyJ8IiDDmTF729m6JDyvK7TvKONEz/xKV56fSNOLLZX64SSEq+tjYkTTmTxjT/rU7P/lqYmXnh9I/9Zu44FK1exeNUa3njjDbAgyxO4joPOVvDtR5Rkso5wkcmS44wZw5V1p2HNNAuThE6/3boyIaTKqZ4DAttdrhAgwgVZGbPDTpu1Xlj7KFLN0zo+j4aGxm6adl+RcV2dpL7exGacfYyPuQ5jR4SrktiXHgNpkXKr8tLXewseXk4dkvqimNolYFRy9pnWkV/AmEowYh+ey4Yibxpj/mnmz/lVb5C5FALP8zhg9CgW/uKnrH7hBeY9uYKFq1az+sUN7NjeCEZDLIaMxXAcBxFKvabvJtqumrIxaTxPIRnwOa2llFhrSTc1Ea+ooPY953DZBecz8fjjug0GrXVQ3ilDsOE+8Z6Gkg2HdsaqAeAoxfgjxzD+yDFc/dGL+XtqIT9v+BtLV64CxyGeSOAXYka2hnMnTcRYS9rzek1D25uWKIWgsrycU499O6ce+3au+uBFzFu+gp/89S7+lVoYCB6JBLqAdxVCYNNpxh11JEOHlJP2PKTsWQVMYwxDh5Qz/qgj2bDhJUQ8DnuZV8F9PSYePxYhBB3pdK+3sxQCKSUjq6oYWVXFO487li9eeAFvNjUx78kV3DFnLg8ue5yOxiYYUk7cddFa96tmXDokvBP5qmkzp4P4IJZzUfIAUAhrgv0iY8w+iYfWCoSQCDFESHkKQp4C9gvKdrzGtFn/Ejh/8uf9e0F4zz4lY9/on4uystmkvX3j31wejsXQxneB81lbK6Ch4PUAsEw+ayRS/10otzKQZfZ1wtjgHRx3lkrOfkanHpyb7c/i6pkIITh4xHAOGTmCs995GgAvbdrEsnXrWbBiFYtXr2HtSy/T2dQcnBCLoWIxHKWwWKyx/UHKzk4lNweWeUSAlIr0jh2gFB+/4L1ccVEt48a8rRvxZvaGe7rQivAmQnQVR7aADQWouOvywTOn84Ezp3PHQ3P59u9v49nnn8cJzdw91optMF6ttdnn7Q8SztX6MwKIoxTTTprAtJMmcN+SpVz1y1+z7plniVVVFbztkvGlUEqhekjCOjw3X23WhoJVX7Vz7jaVEIIRVVXUTktSOy3Jupde5qZ//ovbHniI7VveRFVWoKQsqvl/oJFwLvkJNW32BVZwBVJORojAacLzdNbEF4wCGX72vnpkesT3LUIYrBVIdTDK+aw1+rNy+qz5woqf6HkP3kNDgw7Jo7f2jAX1wT6usPZwOtMao80+vUvOfCBtFZZhQLh3W7B2LqivN670DjHCqSTdmQ95+riua5U9AZjbO4UegkXTDxf8zKJ1+OjRHD56NLVTkwA888orPLpmLfOWr2Tp2rU8++prdLa0BntDsRhOLBY4bPSxZ+pA1X6NMaSbmph48gSu/8ynmHbShGAgGhM6OMuiL64CEFKG1R8DuVsKwYdnncl7Jk/iO7f+kR/+6a8gBE7MHdB9KHYSQDLtes7pE5k8fjxfvvHX3HLX33ErK7PCQyH3Is/zCzEni35oU5Vbyj6c6wI47vDD+MkXL+Py/7qQH/zpL9x8z32kd+wgVlER7Bf38VjqXxLO0X7VjNlnWst3kGqiCAq7B0QYaLKqG6nmp5EE5C0EWGPxjQaUUGoqMFVOn71IaK7RDQ3zuz1b7yGzlxdo6z2T4ntHnBTShm2ez/UtQVndXvUEliLYalXhAi2g2z6woxTHHHooxxx6KB87ezZpz+OpDS+xePUaFqxYxWPrn2bDxo34HR2BZ2o83l9OXiUPpRTp9naUlFz3hcv42oc/GDgMaRMscj3UpgpZwDP30loztLycH1z2WWa/8zQu+e4NbNq2DeG6g6bfsu9qDFVDyrn5K1dy7OGH8eWf/RKnrKwvowMGDXJJObNeHHHAAdx4xeVcctZsrrrxNyz4z2Ooyoqs4Dn4STiZdGho8Jl05kEq4XwX+LiQAnxP95iY8pvXwbv7vgaEcJzJCDtPTT/rZk36GhoaNhXsRFNawmHfPJft3feSu4k3lJlQjxCZMA8hBDHX5aSjj+Kko4/iv993Pm0dHax6/gUWrFzF/BWreOKZZ9m8eQt4aXCcgJQdB5lx8tpPSdlxFJ3NLRx52GHc8o2vMHXCidnYX6Vkvz2XUiowbGnNme84md9946ucfcWXcV130AVhZ6w12hiuvKiWoUMq+PT138NNJArWiPdr6064XmTWidOOO5b5v/wpN9x+B9feciue5xErKytoH75Hz9Mvi3xdnSSV8lVy1rkqoZah1McxxoThHqqXCXhnESm4n+9rjLE46lOK2DI1dfZsUimfujpJKXuR7zeibKBrK7n3UJLMPl/W5GwMvtZoYygvK2Pi8WP5yoc+wL//93rW/vF3PPTzH3H1Zz5F8tR3UDNkCF7rDjobG/Ha2gLSCc2tUor9YiA4StG5vZHJp5zM4t/eyNQJJ+Jr3afa7960Ghl6DQ8tTxRiIRsQGpyjFJ7v86lzz+bHV1yO19JSEv0wGMg4E4dureUbH7mYOT//MYeOHEG6pQXH6RsdtY814ToJ9Zb6eiOmzf4uUl4NFjzPB5x+nUwZE6zn+Uh5GEo84Eydda1fX18fUkAQQhOhX1k4VxMW+9StOzn85JicpZAMHzqUme84hZnvOAWAN7Zu47H1T5NasYKFq9aw5sUNtDU1BdsAbgwZj2X3P23fel73HQE3NvHemWdyZ93VlMfjaK371XFpV2MLgSYIfPW3t0AoIDCINUPXcfC15ora97F2wwZu+evfiFVX9Zm2NqjJOBRofK1JnjieRb+5kdpv1rFsxUri1dVB1rdBQcJhaA6nnOKqoSP+iOt+gHSnCVfKUgqVcsJNL2wsdq2aPnuMfmToJ6BBh0JERMQlMGEK0Sx257BhrUVJyQHDh3Heu07nvHedDsALr29kyVNrmb9iJUueWsszL79CuqkpODkeR7lur2c66rOB7yg6tzVy4dmz+Ou367LapiohAgayQsF3br+DRUuWEqup2S/ISIV7lT/7wudZuHIVz2x4CaesbMCPu1ISQH2tOWzUSOb89IdceHUdcxc/SryqqrBwuJIg4QwBT5pUKeOVf8N1ZuJ1eiH5lp4tKTCHW7y0h+t+VE5rGm7aa2tZWt8RacT9qwIV2wz3VqTsKMWYgw5kzEEHcvHMGWhjePrlV1j61FrmLV/B0rXreO6117OZjlQiMWC1MaUUnU3NTJ88iTu+dXU2xlqWmNlTG4OjFP9Zt55v3/x73KFD9xsSyiSjKS8r41dXfokZ//2lQa399xcRa2MYWl7OPd+/jvO+ejUPL15CvGporxFxX8wwQX295ayz4jJe+U/hOjPx0h4Il9LeaxWAi+d5wnXPkYnmv5FMKurqINoj7jcWzmhnvbX0ZPY9M+ZXE6bJ1DrYGx57xOF84pyzuf2bX2f1H25h2W9v5MdfuZIp7zgF6/n9Wgwg70VASdI72jj+mGP4+3X1xEMnp1Ij4IwjUltHB5+44QfBPnW4799fyKQs2NunWM+YiWedftIELpg+Da+1taS2CgaTxSERi3H39d/htJNOpLOlpdcsQr09y4IYYEB2mDuF60zLIeCBAhcv7QnXPVvJ+K3U1xuSSRURcb+swsRcN9gXDrUiX+te3ZeVQgTJDZTMxqtmnLzKYjFOPfbtXFF7Id/86Icx6c68K9T0p3ZlPZ9Eoow7679J1ZAh6DAmt9SQcZL7yk2/Y+3adcTLy/stwUJ2fEi5T59MWFGxsjNZ4JqPXoyKx/u9DQYjZCjsVCTK+Mf13+bwQw7Ga2/vFcG0d83RyaSiocFXyZk/JR57H+nOgUbAmaXKDUzTsQ+L5MyXbGrON3s5fCnCbghYOA7bm5tZ88KLHHv4YbtoAL7WCETgxdwLJJKbQCKjmfm+j5CS5h07Buxik25t5Td1VzN+zBj8Ijth7S72WiCwOVSUSTW4NwJ2lOLfS5dx45/+Qqy6d/fp9gWdnsdzr71Ot2TYuxm3SkmGVQ5lVE11VpsyYbauQjS1k44+iumnncqcRYuJVVQMajJ+K+tXbsa1Ys56JSVaaw4aPpw/f7uO5Oe+gA1DH4tpfek9Eg6SXfgqObOWmHs56bTfywS8U/LoXhBYvLQvXedqpsxcrFNz7u+DhB4RMpPQWmQsxvqXX2XCJz/DMYcewsTjxzJ1womcfvxYjj7k4G7kkYmv7M2wGiEEIjdb1ADbngsKGTRzzvRpfPLdZxeVgDOEoKTstuf+lueEmdB2FqBMmHrwzaYmPv2/P0I6Tr82dWav/IXXN3LypZ/NWg7sW1hTyuNxTjj8MD5y1kwuPe/ccFvFImX+tX0F8LGzZjFnwaJBHaaVERb3ddxlnCyLIYir0Flr4tjj+P4XLuOK7/+AWHV1UR0Be4uEJQ0NhjNmvg0lb0JrA1YWkR+7V6sJHKlyvWsyaS7FLr8VoghZK8Me/gNnzJ5Aw9hNRI5afaoNO06QrGHdCy+ybv3T3Pq3uymrGsrxRxzO5HEnMPWkEznt2GM5aOSIPt0rM7YUqmP2TIDQvk/F0KH85LLPZvMoF4OgcgWfbS0trHruedZueInnX9/I9tZWPN+nprKCEUOrOOLA0bzj7ccw9ogjslpixuyce01HKS776S947dVXg9AcvzRkX5NTdMK+RZs07tjBohUrWbTsMW5/cC531F3NYaNG5a0Rq3BLZuY7TmHY6FFsb25GOc6gTeCx4rnnaW1r60bGmQx5Q+JxaoZWcsCwYd3GzZ6EunyJ+Evvv4B7lyzh4cVLiFVWFo2Ie4eEgzq5Rjr8AuVU46WLU27NhiudlArHUSDAmkxRbj/7To6jCB2c0RqMKU4WLiEkxvi47ihl0z/S1H8o1IYjguwzHg40ADceRyYSWCydvs8TT63jiRUr+dmdf6aqpoZxR47hXSccz9kT38mUCeN71UQSEId9S6tkyWnBUtLZ3MyVl32Oow85uChacC55Pvz4k/zh/geY+8Ry3tjyJqQ7c+dRl1evELgVFZxyzNF88tx384EZ06hIJAJiC60ZruNw24Nz+Ot99xOrKh0CJpTAbc5/97BuBHvD5eXIigoWPfY4M774Pyy48WccMGxYXhqxCB0UR1ZXcdpxx/LAgoVI10UPUhK++Ls3sPapdVCeCIr45I4lKRlaXs5Bw4dx8tFHMfu0Uzl74mmMrK4OybiwLG8itGYA/OpLX+SklatJh9tQxRB6ik/CmXqnU2ZegOOeg+/5RYgDDjRfpRRSgu9vsdpfiLWLhLVrpRWbPEQr1giEGKKMPsAKfTxCTBbYM3Dd4RgT1lgrWDN2SKc1jvNBNfXM3+mGhocjs3QfE3FIxiaURJUQiPIEUpRjraWpvZ1Fy1ewaP5C/rH4UZ6+/dYekXwgr/VcAwxydpY+Cwsh8Do7GXXwQVx+4fmY0HxXiGBkQ2Jftm4937zpd8xZ9hh4HiQSuGVxZHlij33pa83SVatZ+uQKvnf7nVzz8Y9yyVmzsuT14sY3uPwnP8cpLy+5cCS70+etrDg6FCrKamp47rkX+MT//oj7v399t/3xnmrhAph0wlgemDd/QHrm7yvimbrhsdguY8BaS3NbG83Nzax/+hnuvPd+Rh8wmo/Mnsnl//V+Dhk5IttW+baRlBJfa4459BAuv6iWG266pWhm6WKTsKChwTKxNoFs/CHGZMzFhWm/UkocR6H1Guv7vzCOvZs5czZnJfCdJfLgPw8APyL57gOkZ94npP0CbuxYtJ+xmRVho1D8mGTylLDqUtFr6EbowUJoTHZPwFEKJxbDl4qKRFmPCYqQGDKTb1/MhcaYAdP7Skr89nY+d/4l1FRWFqQFZzQBKQTf/eP/Uf+7W/E707gVFYiQNE2OwLQnbVKVlyOE4PnXX+djdd/mrnkpvvXxj1IWi/GJ7/2ApuZmYiXgDV0MeJ5HrKaaB+Yv4N9L/8O7J74TrXWPQ2BEKPKNHzMGpBrUuaRtTh733b2noxRCKUQiEPY2NTXxw1v/yB/uf4BvffwSvnDhBVnBpRCHOGstV33wv/j9v+9ny9ZtyCIUDikuCSeTilTKl+XNF+PExpAu0AxtrcZxFMY0W9+71oyovpGGhnRW4968WTBqlGXsWEt9eE4dsHatyP7W0PCGgV8xceKtMlF9uRBcg+OU4/v5P5sQCt/XuO54pblAQ0PkLV1aEzYbvtTDWrObtm9n+NChu/e8DnMW706aDsyApb8ICiHwPI+a0aP53HvPy2qw+WvAFmMsH7v++9xx9z04VVXEKuM90hAyQhSAG4tBPM69qQXc959lQahIOo0zSAi4i0CDz633P8i7J74zL8eqzCmHjR6FTJTt16FKGWtMuDWJ4ziommrebGnlizf8gAUrVvH7r3+FyvJE3kQshEBrTU1FBZddcD7f+vmNuDXxgr30naKOq1RKc9ZZcdGhrwpXP1FAq2pcV1mtVxptPkxqzpqQ6B1SKb1H82/9bp4rEA7aDXzPnT77IWPsHTjusfheoUKCxfA1ksl/kEpF5ugBjMx+5pd+8WuWr17NjEmnc8b4cZw29ljGHHjgHj2vM1LwQMnapKTEb27hnJkzGF1Ts4sTVE9gTBB+c/F11/Pnu/9J2YgRQQx1AYtSZi84N+TGHYSpGY0x2FiMJ595jk7PCxKkhF7gPWXh4UOHEo/H6Uins9paJIgHlbYcx8EZVsNd9z/Aq1u2cO//3sDwoZX5E3HYvp8+7938+C8NNO3Yka3slS+KF7sRJLCwstO+F9c9JqyIlK+IrXFcZX29yOiOqaTmrCGZdEKi93uoctjwHEEy6XiPPPikTrdOscZ/DMdVWJvfihFowxbHOVmJshmApbY2Sl0zwOFrzdPPPMuv/nIXH/zGNZzwsUs59TOX8T83/pp7Fi9h49at2co2Skpcx8EYg+cPDCOIsRYchw/PnBEsHHkuHpmSht+69Tb+fPc9lI0Ygef7RSOADAGLASTg9GiJA5CSprYdNO9oy1ubBiiLxYg7TtaaEKE7GXu+T9mwYSx9/EkuuPoa2jvTeZcozZQ4HV1Tw/uSZ2Db2goOgSweCU+dasK3/lhBdjlrDY6jrNarzQ5xDqlUY46p1xY07lMpn2TSYdGiLUboszH+06EYk9/oFcIgpAX7sWi4Dw4IIZCJBEOqq4hVVtKR9nh89Rp+8ofbee+Xv8rxH/0k0y+/kmtvvY1HnlzOlsYmpJQMKSsr+Ty+Ugi8jg7e9rbDmTrhxOBdZc/lxoz2vHj1Gq675Q/Eaqp7LXHGoNbprCXuuJTFCkufoG1YzUtESfz2BM/3KRtew8JHl3L5L38VJDyxhdCU5SMzZ4DjFpyxr1jm6KBAQ3L2EULYafh+vuFABinBmGaj9YUsm9ucSfpRtN5Ipfzwmlv19OnvU9Z9DCEzK2hPR7FC+wI4m9NnjqKhYTORg9aAR25qSiUlorw8SMZgLdt37GDesseY9+gSiMUYNWI4k8aNw9M+osTNplJK6Ewz+YTjicdieZuiM3tj//Or3wbRf1Jio5J6PRaIhOdzxIEHUFle3nNTdMDhCAHNO3bQlk4H5tXIFL1nIvZ84sOGcfNf7+K80ydy3qSJec2BTNrc048fy1FvO4LnXnoZNx7Lm4yLowknk0F+aKHfi+OWEcTs9lwss0GON2vtVSyY+yzJpNMroT8NDZpTTnF55JG11piv4zgyT21YYIzGdatknLPDtohM0oPMnJVLyo5SxIYMIV5djZsoY3NjE3fPmct9qYXIeLz06wsLSJ44PvtuPYWvNVII7l36H5Y9uTzYu40IuOfdICXWS/OeSROz1oWeWwmC/tva3ILf2YmUMpL+9yZgW4twXL7ym5vpDAUX2/MphK818ViMGSdPgM6OgnJKF4eEM6ZoIaeBDTJV9Xy10ziOsr73mJn30M3U1qpe9TZ+4gmf2lplRlbfiJdeGRJxz1cTISzBC08HYNSoaB4MclLO9bx2HIdYZSVueXnJayG+1jgVFUw8fmyXZpyPNg38+u5/Deq41N6EkhKvo4ORBx/MJ885O28P9YxH8MrnnoeOzl5LzzqoSNgY3PIE69ev5y/zUlmrTr6YdvKEwBLUz45ZIqwsVCHgVIwpIDOVQAi+A1g2b+7tGR7co6FBWyGvz39FsRJjhBXidE45xQ0192h12s9IudSdhzJpKkfV1HD46FFZib6nWoQUgpc2bWLhylWIRCJMRhdhXzUoRym01pjOTn775S8xoqoqm+oznz4VwNKn1kaN27NJi1CKm+69r2Bh9OSjjyYWxtrnu+gXTsJhqUJHxI5HyIPyCk0Ks2FZ33ta6/T9ZMKdehvBPYQxHffgexvCaPkerqZCYgwCjqSm5igA6uoiEo5QciSM73PwyBFUJBJBhs0eLvwZQSO1YhVtjY24jrNfb0FmSHVfPhlHoM7mZpSx/O7aa7jgjMl578tnihTs6OggtWo1lMUHpRd5b0Abg0gkWPbUOta//Eq2RnlP+x7g0FEjOXjkCIyffy3xwkk41FiN5WiUJK+9VSEMSiEQDaEHs6JvnJtsGEPcAdxNEAuax+aM1SglleZoIEgWEiFCCUEKAb5mzIEHdiPUfPCftesi10PAN4b2xkbSjY10NDbSuadPUxPp1lbijsO5ySk8evOv+MTZswuK0c5UC5r7xJO89OJLuAPBH6GE4CqF19LKgpWrslaengq11lrKYjGOOOAA8PIn4aIl67BSHi2ECPdIe0yFCq0RUjwE9O2+anAvgRQPYsyX8kqzKYQNPETFkbmCSYQIJQVjGFVTndWkekzkIWE8/coroNR+mxQis9gePGI4N37jq1nPZrsbbclai+s4jK6u5oQxb+PIgw/Kkmghe7iZzG2/+/eD3TSzCD3DE08/A+edk+d0siglOHD4MDC6H0k4JExp7dF52qaCjSatt/kd4imAMBdz3yC4l9XWXa10ug0py7NZ/Hv2FgjLMdGwjlDKKC8rI79JStZs98a2RlAy78IDg4WEayor+fz57+nZwh0mSCmEgDMEvvSpdfx7wUKciiH7dcrKvMaztaCC4iC5AmbP5kQw/kfX1BTklFk8TRiGi+DtelaCJghLEtbal1n60LacOd+30K2bkPHXEOJorMkj8t0CYnifa/IRIuwze8DQPVQz2od5CkLQ6fm0dXaAlPu9Sdpa0PvomCYQCBnkHi84qUa44H/r1j+gPY9YPD5oSxj2Wt8FzMv2ltasZSFvwTYeL+hZCt8TzmitwibynJQ2HJQbAairk33fH3WSVMq3sBkh6bGIH4ZkWWHLo+EdoZThOoXJ3caaSOvKasQ9cMxSsqCFPgM/rLZ024NzmLNwMbHKiqg/CujATs8r+DIx1y1IIC0G4dnw/yvCP3tanTo4yRKIJP3h1FSXfZMdeW+uBG9REQomkVgaoSSxo729YBKPu26vxETLnJzcPfk4ShWF4EodmWQxL23axJd++gtUWVlgtIuQt0UhXmDKUADP9wralC9mFSVZcIv0FzLEL2wBIqUFa2U3wSRChJJadKC1vSNPpUFgLcQch6ohQ8CYQBUs1rQVAq+zE9LpPHaCLMTjqFhs0KZtzBSlb0+n+eC136WxsTHKVlbIcAMwhprKimz75ivI7ejoLOhZnCK9jwV25EVAWVMu/WfKHTs21OZFed70KQSIsA3q6gT19RERRyi5laelAE3YWIMSksNHj+bxFSuL5pErhcDv7GTc0UfxhQsvYPjQoeGOkNgr+UopeHnzFn5x19958bXXi1JkvfQUtuB9pJRcct33WPLYE8SGVaP9iIDzl/kEaMPbckL2pFI9nE7B+Ny0fXtB+/yFk3BtraShQSNoz/tBAmfkkUDfekZn2rK+3lBXJ0Xq0eEEynBeJnUsbd006wgRSmkhV4qXN23KLuj5ksFJRx/F3+5/oOhpK2+66n+YOPa4vM49eMRwaq/6Bk48Pqi0w65QJssnv/cDGv79IPGaavyIgIsilJ769vwDWoQMxv/GrVsLCtkrohOUbMxbJLEWYe3hzJw5JNSk+57E5j8xDMQhoReoyKdHBTQBUZxwhNIkYcdhwxubskUYerpmZKbFGeNPgFisKB65Qgh8YygbMoQDhtXga43n+/ha79Mn7QXHHjR8OMRjgyprlAlDmdo707z/m9fy+7v+Try6qtfKRu5P8HyfWGUlU8JiJrKHmZZtaL7uTKfZ8MYmcJx+JOGQcIS1L5Bfsg6JMRYpR6P124G+TfuYSbtpveNQsirM+JVHIlewyOei4R2hJEkYwHHYuHUbW5ubc7/d94kakvBpxx3LmMMPQ3d2FtUhylgbehKrHnkdO2rwFS7LLPIrn3+BKZd9kb8/9DDxmpqIgIsAJSW2o4PTxx3PMYceEuwHS9Hz+QS8smULr7/5JtJx8o6bL5ombAXPFuCOpFGOkEZNDbTS+X0XppRJuynttALSVgbavDTPRkM8Qqku6q5SNDU2snbDS1nS67HWqjVlsRgfmD4V296OVMWbqpH5KFwMw4IOC1auZuKln+XxteuJVQ2NCLhoA01gteZz7zk3mAd5WE8y5zz5zHN0NrfgOCpvn8DCZ1CYmEIY8SzG5HoI95DEDEAtAKlU39mUwiIOYN+X9/MLIdEaacULQFdpxz0LUEG+7EJWHdELa5bShY8Ha6OgxRKFlBI606RWrsJSWOrKz5x3LhXDh+MXkDN3UFsdCumnsD3HHHQgVUOH4sZj2CgWuGhacHrHDk4cdwLvm3JGYPIvwJKSWrGSoIBP/nOgaMk6NB1rMLoxnKU9FbEVWhuh1GnO9FmnAZba2t63MYX3cKbNPEModSLaN3mUYTRIKTD2dc+x6wH24hkdJhaz6YIUBktl9v6FInQkMzhVoXOdyXv5EaI9muqlqw3jKBauXI0gzxJuQqC14bDRo/hi7fvQzS2D0hxcqEafr5CTsThorTlk5AiuvuTDeK2tiKhWcPEsLdbyo89/NqwCZntMn5YgSUva95n75AqIF1bBqkjJOuokqdSb1trlSJWvNmSQUhpjv07fxtlaY8XXwjR8eRSfsEHxBmGXMWfOjpDY90rCOWTVU4ElqIeJGMpZZ8V3Hl95IetIZquDdrD5tENwDWPboulemjDWIsvKeGzd07yyeUuQCzovbTjIIf31iz/IsWOPo6O1tSBtYrAu+IVYCGRY+vDSc87m6Lcfg9fenpfQFKELjuOQ3raNKz5yMTNOOSnvIhrGGCzw+NPP8OyLL+IUWMGqOL2aDPZwJSKFzLOSEjj4vhHKOV9NPXMGDQ26V7XhZNKhoUGraWe+WzjqbDzfIETP7ydEkHbTiFR3QtsD6rLpudrz5M7ArVXYGtrbK4u5blhjD4O8+y9sDhkIF1H+7JLUhF3XpeXNN/nbgoXZBSUfTc0CFYkE/3fN1ykvK8NPp/cbksi02QsbN3LKpz7HSZ/8LCdf+llOuvSznPypz3HiJz5N8ov/w/aWFqy1ecm0QgisMSTicb51yUewaS8y+xcA13Xp2LqVs2fO4AefuRRtTP7j1QYr9x1zHsZ2dhZUjKN4JJzZF7b2n/i+AVSeqwRhBP5vmTSpkoYG0yu5pOvqJKmUJpmsRshfBbMkzwpQ4OB5ncaa+4C972eHpl9h5eY8vcmDQpZSVTu27GhAZDy8C+w/KxCTwsxfeXiHC4kxCKu3RlO+tImYmMudD88DyHsBUVKijeGUY47mjm/XIYzB97z9SiNu70zz5Lr1rFi3juXr1rNi3XqWr13HqmefZ8H8FD//292IPK0NAEopjDF8YPpUTj5pPOkdOwpe8Pc3SBmkQu14801mTZ3CX6+9BimDPN4iz/kjpaSxtZW/pRYgEomCc3cXp0cbGjQgvNScFdbax1AqKHSfz0KutUE5R8pYxW2ADUiriETcRepWivgdKOdwtM5nLzgwuzuOtdYuYMHcZ8Nrv3WPZDRlYTYUYETWKAWOnQXYAuOSBQ0Nhsnn1CDEdLQmj7YIYruN8XwjXgvHRKQJlyC0MTiJBE+sXsOi1WuC/cc8FxElJb7WnD95En/73nVUxmKkW1txHGe/0NqkEMQTCZxEglgigRt+YmUxnOHD+Pldf2fTtu15m/2zUr5SfOfjHwNjo3y4Pegbx1F4nWk6m5q49KJa7vn+9VQkgjpD+Y7PwHMd/vjgHDa9+hqxeLzgDG3FI7dkUoVL+v8hpcjbpCmEwvd94boXqGmzfhsQfL0pimk6mXSorzfU1xs1ffZtwnXfjefpvMzQuXYjYW8HehRaZREb8p9RVqI11vBxZs4cQmpqfrHNXf1mpeN9GtcdgbV+XtcKqk9toybxZs76EaFEtQPjedxw558LvpajFL7WvPddp7PgN7/ktHEn0LltO77nZYsx7G3BE0IMWA3PGLPLJ9AjXLa9sYkf/rUha1rOV9AxxvDuiacx/V0T8aL9990vwUIgw2IeSkq8dJrObds5YvRo/u+6em7+ypXEQ0esfGPbM1pwe2dnYOUo0CGr+CQchPpghP4TXnpLSGz5LsQOvufjuJ9W02b/mWSygoYGTTLp5GWerquT1NYqUimfyZNr5PRZd6Ocj4bxFfmazg1KSTzvZWO8fwAi0wZvidB0L7FPY3R+IVEIidaamHu49OylUG845dNOXu2SSmlmzBguhLgC37d5jQlrDVJgsS9zzz2tdDmIRihFbVgbnIoKHlj0KMvWrc+algshYm0MJx45hkW//gU/uuoKDhk5gs6mJtKtrfi+nyXabJIN2VXaz3gera2tgyrbldYaVVnBb/9xDy9v2hw6WuX3fpmJ9N1PfAzpOIOqnQqFDbVT3/Pw2trobGwk3bqDMQcdxHVf/G+euPUmLp55ZuBMZW1BFhptDFIIfnvPfTz/zLO4iURBDlnFJ2GwJJMODz+81VpxI44jCowZDYlYXSRV2RKmzZxOKuVTXx9ofcmkE2rHYref2lpFMumQyQ3d0KDVjFlnSXfIUqGc9+KlNYXkzhbCIJWwgp+QSrVmNMq9nheGdPlebDVab8srpCu4v8T3jZDOt5g27UieuMnjlFP2vS5Xba2ivj5Qq426DUeNDmd3PnHSlkDjWRaOg0hUHwDmOuN5XH3LrUW5XkZjc5Xify6qZdUfbuGma77OrHdNYkTVUHzPI93SQmdjE52NATl7HR1Yazlw1EjOT06huqKin3LW9g45OI5Dy7Zt3HDnn0NtOP+21cZw+vFjueDM6fgt+19YWOC2Y7OObtbabGWpRCzGQSNG8M5xJ/CFiz/IPT/+Pqtuu4VvfPRihlVWZp2wCiFgE2rBm7Zv54bb70ANKS9a7LZT1JYKE18YX/5KCe9LSDk0JGKZ9/N5nhZKnaCEepjps+8UUv7En3v/46RS/l7ILquVOlPf/U4rzZVArZBQsAk6CKdS+OmNpjPxu33Wgrvmp2DRfdvt1FlrhJRT8PPyzBYYY3GcYUrH/qWnTTuPefOehzpJcr5k6lQTxivb7PEB+Uo2bxY0NPiAUNNm/RbHOaegNgkzhlljl0b0NkA0NWOIVVYyd+Ei7pj7MBefOQNf64IWdyklFjBaU1NZyafOO5dPnXcuWxobeXHjG7y8eTPNO9oQQlBdUcHQIeWMrqnh8NGjqCwvzxXqBo027FRUcNu9/+aK97+Pow85OKjWk4fpXRD4rX77Yx/l3tQitNb7lbnpb9+po6MzHRRNsDmCjlLEXZdhlRUMHTJkl/aXYc3pQmHCWs5f+c0tbN74RlFzeDtFbqsgyUZDwxabnFUv4s5P8Dy/II07TOSBEALH+ZDV+kNy+uwFWO6V2MW+6XwBaCSVCoo6JpNxTFmNI/WRRsrJwLlW6HehFPi+DW0ShYmRgXeytMZczaP3tITvvO89kkwGpnFh5yDllAL2zyW+b1DOccrGHiU58zKdqr+LFIZUim7kmxm64XO6Z545Thv1QxxnFul0IUKJDQQSv8MgFwFBxrCu+0coVe3CGGRZGV/91U2c/c7TqKmoKKiuamawqbCiTEYDGVldzcjqak477ti3XOQGW4hTRhtub2riO7ffwe3f+Gre5ksZasNjjzicS849m5v+/Ffi1dX7TSrLIw86aJ/aW2sd7A8LUbS984xw+o+Fi/njPf8qegpRp+it1dBgqK1VZvPmX0qPS4RSE/D9Qp2fgtkZamtCqSlIOcVqjSLWAmy1U2fuCBeBChw73EqnQigVFB/Xukv7LdRt01qN4yrrpReZ+XNu7TEBA4EjVQqD36B88S0KM4tLtG+QchSu0yCnz1qMNn9wlPNouq3xRZYuzSQFkZw+c4SKy1OBC422FwulYgUScLg37kjr+wtIPbiBujoZbhlEKHEYa3HicV579VU+86Of0nDtNYH2UITFSwiR1aozpsNcL1IRaryZpBaDNcbYD7Xhvzw0ly//1/sZf9SReSeJEGFbXv2RD/HnOQ+zo6MDUUAJvYE2VnefnFlk/tdtzBXtvqEG/PLmzXzm+z9EurGit3dvjPzgCVMpX0rxeYw1oXmpGHXPgn1X39d4no8xFiErkeoIoZzjhXKOR6nDEaICYyye52cLbxaq/WbeTQgwOq2E+G8Axo7N473qDdRJ5s172hqWoJz8QrpyidhaG+wRq3eJWPxmbfRqlRi6Vk6b9aScNmuJmjZrjSpjPY68F1d9HIjhF2yWD0eREAjuAPq2+EaEgqG1JlZVxV333s9P7/oHjlJ4Ra5Vu7NTVqZSkpKy4L26gQCpFF5bO/V//L+C9rszWbQOGzWKyy68AL0fxQ3LUFDb9RNovb0xhkxQ1pa053FR3XfYsnUrTjxWFGes3iZhMtmu/IcfXGK1/iauqwC/WHM6JI7A6cpaG8QF+MEn4wYXCEdOkcg3K9jiuMpqfaU376GVoXNTflpfbSZpBz8pUjEGEZqndej1LZHyCKHUSUKpiUh5HELW4PsGz9OhQFFo24Qe4ulXTGfrvnuIRygtLcMY3KGVXPXzX/LQE0/iOiqq2FNkQceprOCf8+az9Kl1BXmjB3WgLVde9H5GHXwQXjodZdLqDU0ytNxIIfjYDf/L0sefIF5Zie6FedF7YlQYUmRSc26wXvpeXNctIhHvbKWRCCFDs7WkdxwsPdyYi5/+i0nN/WUm7WVB7VNXJ3XqoXus5y0Pa2EV3sNdAkognPi+wfc1Wmd89GV4jCjKSFVKWCF+zKOPtuyzh3iEkltwkBIjBLVfv4bHn34mG/8boUgLrZQYz6fuD3/MLlr5WhWMMQwfOpSvfOgDmLa2KItWL2jAxlqUlFz2k5/zp3vuDfbffb93xkavvk2gFUlj0h+xvr8C5Ti9RMS9DR/Hca3nLdUmfWk2vrZQBCksjVDiG+EMKyaB5QonKhRQiiecZOOk0xuM7rylaG0Sod+0Ycd1aW5r47yrvs7qFzdERFxkbditqOChxY/yyJPLA0crnac2HJqlP/eecxlz1FF4HR0FOdNF6D4PZLh98vkf/4xf3fln4jU1vToPeluEstTVQSrVaPDOxegXByAR+ziOg9brjSfeQyrVmn23YlgLamuVfvihB/D9O3HdgdM2QgQlHK39b1Kp1lCgiLTggUwUxhBLlPHGtm3M+MKXWLR6TUDEvo46tkhSMcZS94fbQ6NU/tqwNYbysjKuueTDmI7OqNRhMRb6MKSpI53mQ9++jl/f+Zc+8UDv/Z6rD1NOPvLIazrtn4XVz+MMFCK2Po7jWG3Wa83ZLHpgS0H7wLsnYktdndRl6kt43mtI6RSY5KQPmsX6uK6D592q58+9Ly8P8QglqrEZYokEW5qamX3FVfx9wUIcR0HoelGaw3FgiAjaGNyKISxa9hj3LlmaDTvKa+EOizt8+MwZnHjiOLyouEP+2m8YTucoxQuvb2TG5Vfyp3/dR7ymb0LA+qbXMmUJFz38jPY7plrffzJH6yvFGWQBHzfmWK2XGt0+jdSDG3qJbAxr1woeeGCL0LoW8EINs1SJ2Md1HZv2l+mOlsvCNolCkgYVEWvceJwO3+fCr13DN357C4bADOprXVKk54dxoc1tbZBOl7xZVgBISf1tt2djWvO9jrXgOIpvf+ISbFjjNkLPhDdf66z5+S+PzGfipz/Po8tX9hkB9x0J5xJxKvWqMZ0zrO/9MyRiiuKQVLye0YDAdR2r/btMR8ssUqk3elXby3iTL3h4ifX1RxGCkIhLTbvMmOafN7bjQpYubQ9DtKL5P9i0A2OQSuEmyrjh5t8z8/IreWrDSzgqCLXvbzLWxmCsJe66tHV0cOPf70YMgFSO2hhiQ4bwxPJVNMxfgAzbMh8oFaQKfc+k05ky8TS81kgb7gn5ZuKKX960mYu/fR0fuPpbbGlpIVZZkY1sHVwknCEb6iSpVKN55KHzre99DSFsYO/qd63YhiSjkNK3af9K8/CDtTz6aAsge93c2uVN/md8fRFC+GHKl1Iw29usBqzNGt2pp5NKvRol5hj8i5WxlnhNNfMee5x3fupzXPv729jR0dkvZGzCxRPIFoD4W2ohp37qc9y7YBGqCLVd+6pdhevwndvvIO152XSf+U5MCIo7CCX3i8Qd+ba5NiYsRRiQ7/aWVq774/9x8ic+zZ333o87ZEioY/St7tMPYlNYgKGuTppHHvq+wJtqtXkMx80UIe1rMg4IRgiB4zpW2yXC86aY+Q/+OKzYJNhbjeBiIZXySSYdnZrTgO/NAjbgug7W6n4zT1urEaFlwNf3GN0+jcVzXy763niEkoWvNbGKIbT7PvW//i2nXvpZbrn3Pto6u8g4s8AVkwQyKQB8rbNeq5mMSPc+uoSZV1zF+792NWtfeBG3vLzH97ZFeL58rQxueTlrn1rLHx+aixQi74U/E3N8xvhxvGfaVLyWlrdM11hI//TXufks6BnS9bXOEq8K80i/snkL1//xDiZ8/FK++Ytfs7W1lVjV0JwUE30Lp5/mtaW+3pJMOv4jjywkmZwkddllAvENXGcUvh84/1gr8ygwv+/kAiClwnEcfP8Nq/3vmnkP/tqACWsP970WmiXih+eTTJ6ubOKnOM5FwWqYzf7VW7HQXf1jbVBUwnUVRrdYL/0dM2/ODwBCDThyxNqPoHWQ29mtrmbdhg186tvX8+M/38Xn3/deLpxyBgeOGN5NYzXGIBAIkSmg3pVecBciDBe+IEECWGx20RRCZDWFl97YxN0LF3Pn3IdZtmoNWItbMSRLbPuMcENVSdllmuwBKRtjcAhyE5s8y+Nl8nZff/sdXHzmDMpiLp7W5FNSLUMedZd8mAcefXSP75MpZq+1DioS9aC5jLUox8GYPEgqHAN+LxadEDkpUEUw6FA5/dK0Ywep5Sv567wU9y1ZQuOWNyGRIFZdFdaA7r/lzOnXmZ1K+eFeq2/gZyTf/Rdh/c9KYT+N6x6YzfsMPtaKAsknQywWcHAchZCg/Vetr39j2s3NLJmzOYdk/BJolzc0fEBNP+sOBNfiuCcHK6JfrDbJmZ/WgjBYKwLBxFVoX6P9vypp6tLz5j4btouNNOD916Tna41bFkckEqzbsIEvfO8HXPv72zj7nadx0YypTDx+LCOqqvaYf9qGi7/IWTgzsTo7k1na83j6lVeZt3wlDy17jEWrV9O05U1wXdwh5QjI0/wcLNIPPfY450+eRFks1kP1M3i3uY8/gW5rJ1YxpMfPYazFKSvjxRc2cPXNv+PH//053Hz3tMPzRlRXEYvFSXd0BNpwKNwYaxHxOCuefobN2xsZVVPd81sAm7c3suKZZ4Ni9vugMQb3jbFo5Wo60umet3MBAuPmxu08/9rrPPnscyxYuYr/rF3Hq6+9DtpAeYJ4dXVgvSmBOPhScSUU1NZ27btOPmukjNkPAR8QMBHHCQoxBB+DECac0WIP72HDWZ0RsTOJRkFK8HysYDHwJ9Nm/8TSh7YBlGCojaCuLqiHnEw6SsXOt8jPCewZKNcFGwgpgQ1Fd2sTkdU7uldRCiaPzWmbIA1opm0soP0tCPEP6fu/8RY8vLyP2kYChjNmHaqUfRYp4znpR3t+MSnx2tqZMPZYlt/ym71P3DCp/n9d+10a/n0/8aqilSoLwtz89IfMvLl/Ipl09lqG860Q9oOaOns2jnyg4OIohXSYEAgpSafT0N4OymHkqBGceNSRnDF+HOPHjGHMQQdy8MgRDC0vx3Wc3ZJye2cnjTt28GZjE8+++hrPvPIqy597jhXPPs8LGzeiW1qDsZkoI+66WU27UBitmTLhRA4dNTJbm3ZfTJ1SSN5sauKRJ5cHi3ghVaeEwE+nedeJ43nbgQfs83N0tyQEs+SJp5/lmZdeQrnuLmbVzH2OOPggTjvuWFzlBBaHfbi+QOBpn2Xr1rPhtddxYvtexEAIgd+Z5oSjj2TcmLdlBa1iEo8FPN+nI+2xvaWZzdub2Ny4ncbGJuhMgxQQj+PGYtmMYyWzd25tp0OJPEq4wGfIeIuBnwE/c2acdar29XkCkxTGTsBxhnZFpudU1sj8NzMhQpNEsEFgQOvtVpsV0tiU0P49WXIBwoVRl2Csa2C2D60FGu4C7oolZx3rC//dWDtLGCag5GikdIL3tV2f3FmaVTPCdhFhG1kbmLmteQ5fP26R9xgTe4TUvW/qLqsAURxwhN1pOmiN4zjIqiqstWxpbGLu4iXMXbAIlEKUlTG8qoqaigrKy+IMKSsjHnPxfE3a92nv7GR7Swstbe0079iB7egIBEspwXVRsRjx6qqsk1gxw0akUqSWPQa+psfMpyQykShCUTaLE4ux+InlLPb9wtgpFkPF47slmMx9Nrz2OhteeDG/68fjPSLg7H3jMdY8+xxrnlrbu/qkIBg3SoHj4MTjqEQCi8WY0o1zd0rsebrIOKy56z/8wGPAYxbgjNkHKuGPs0IcIyxHW8tRCIYCCaytQGBB7ADbBjQJIZ+1xjwnrHxGx+wq5jy02eT2WnAPXZBm0hfoLqCYdOqh9cB64Mckk9UOZccZrY8X2OOstUdiGYkQIwU2EfaxwggP8K2gCdgsrN1ksU8LKdYqodamdfsz3dqhtlYxdmxkeo6wTwttxqznOA7SdYOsTqFzzJuNjby5dWsg8JnMzkeOoCwVqMBpRlVUBOdisab4xLsLbw0Zkt+ebqiN2yK1X2xIecGEbsKwrbe6jxuLIcvKeuX6b3nfsjgykehF4qC7bwFd2yelDqdU53WWEOrqJPPnB3mJFz64UcNG4KFdzshobG/tySxJJiVTpxrq603Jk+/uBZSuNgneo9GHJQSf7mbLlhaH9nYX11Vsj3u0J3zWNqR3McXmnhOQvok03wh5E/JOC7XjOAjHydYP7rZw0uU5myHtvkSphDT11XMYazH9QEzGWAzRkjKQSLgLgSZmstprba1k8+ZgLo8aZcNsTTtrbHs6zpBKGVKpgd1rmTYJ3mP37xqQqAY6dyuwrF0r2LxZMGqUDTVeGxFvhN4i5lxNJUKECAOJhPekDe6KXAek/YlQ9vSuYo/HRybmCBEiRIhIuOhkFCFqj900QiZFnczEEEaIECFCRMIRIvTBAJcym2UJuvYdI1KOECFCKSDK9h1hcGrA1iJjLi+8vpGrb/499/9nGW9s25bNG5vJxpTxoNSlFDsYIUKE/U4TLkQdiFauCCVJwkJKtre2cv1Nt4DrUjN8GOPHjGHyCcczefw4TjrmKEbX1HTTlCNEiBChP0g4ItIIe4Low/sIjBGo4t3SkRJVXY2xlu3NLaSWPUbq0SXgugwfPpzxY97G5HEnMOmE4zl17LH0onU6eL/WVlFQmwZe8CInW1yECBEGAQlHiLBHpbKP7hMW1FBeMYtWZRyzoHsiCWMtW5ubmbfsMeY9ugQch1GjRwdFvsvLix7kL4TwAMsTT3gFXSgT2y5VOhqaESIMAi1HTps5DyFGYjF5SugF1LfKPdf23X0zeZP7gpS67zP21zMXi1T33l+2gPsG7xgXMJ4+8FfIdc4y1uJ5HiBQjiym6GHDGzxjBZuxVu21Ld6qr60VCLSwDEPK4wvJrx0hQoT+VnFspyMsJ6GcqqIE0kdLQYSi6MS6j8Z/9+xOTlhgoMgOWgJrQcljhBDHFPHhg4Im0ayLEGFAwwFa0X5FoJdG+0wRSgD7XkO6qOO1V72jtQ6qf+1pjnWvarUXTVjYnDKWESJEGLhrnXUQxJFSBUnVIw6OMIBgbZC+s3h1lXtXsBBC7rayfffjct7vLX4Xuzk+QoQIA20NcxxgG8a6YPelvOTOVyjeCiCKeFRxHqLvVjfbl+RRQJ+JPujhfTrcgkWiVBylJHanusqlScoe1gbPZgtuP4tAYpFY24lAR2wcIcJAJGE6He2K0+l0A7OW9os3kRO6ONfSxbpOWf7XMUV6hniRrmNM/tfRMVHAgCnOM+zpXRJ7utlOaAfKrONoe6gxdhKYKcKKk4K6ysqBEiJlazWOq6zvfdkI/58YFSMu/IL71lcyBk4a2YqVftHGaIQIEfoOUkV7wBEGCZLJake4JxrkZISdLISYgJAHoFTgxKQNWNMfpOzjOA7aq9WPzLkr6qgIESLkwiHyriw1RP2xr6itDcoxdtVVThF84Mwzqxwjxhvfm4TlDAEnI+WBKOX0h/naWhsDJGPHOqxdW4Q61nVQB2EN7SjZToQI0YIfIUI/j+VMXeWAlLtn/DjrrKGOz3hjzLswTBGCk5G5mnKvkbKP4zjWT3/IzJv7J5JJJ5twI0KECJEmHDVBhEGCrrrKqdTuSLnZh0UEn++TTFY7xMaj/clGqDME9mSkHNVfmnKECBEiEo4QYX8i5UYfFhB8YPI5NY7TOd5o+65gT5mTQk05IuUIESJEJBwhQi+T8vZd9pSR44zvT8LaKdk95VLzvo4QIUJEwhEiDEJSbsoxX/9vdk/Z9yYjOEPY7J5ypClHiBAhIuEIEXqZlHP3lL9HMlntWPdErJlsDFOEsCchnZEo6WTzOhtDmKAjSi8ZIUKEiIQjRCgiKeeGRF0XxCnLccbXk7DiXQJ7EkIcglRxlAPai7TiCBEiRCQcIUIvkvJCgk+wp+w7E4wwU9D+OQI6oiaMECHCzvh//+V9rnx8y+IAAAAASUVORK5CYII=" />
+      <span class="app-name">BRRemover<small>내 기기에서 하는 배경 지우기</small></span>
+    </a>
+    <div class="head-actions">
+      <button class="icon-btn" id="addBtn" title="사진 더하기"><i data-icon="plus"></i></button>
+      <button class="icon-btn" id="helpBtn" title="도움말"><i data-icon="help"></i></button>
+      <button class="icon-btn" id="clearBtn" title="모두 비우기"><i data-icon="trash"></i></button>
+    </div>
+  </div>
+  <div class="tabs-wrap">
+    <nav class="tabs" id="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="auto" aria-selected="true"><i data-icon="sparkle"></i>자동 지우기</button>
+      <button class="tab" role="tab" data-tab="fix"><i data-icon="brush"></i>손질</button>
+      <button class="tab" role="tab" data-tab="out"><i data-icon="download"></i>배경·저장</button>
+    </nav>
+    <div class="applied" id="applied"></div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="work">
+    <div class="wbar" id="wbar">
+      <button class="tool" data-tool="hand" title="이동 (H, 스페이스)"><i data-icon="hand"></i><span class="t">이동</span></button>
+      <button class="tool" data-tool="erase" title="지우개 (E)"><i data-icon="eraser"></i><span class="t">지우개</span></button>
+      <button class="tool" data-tool="restore" title="복원 브러시 (R)"><i data-icon="brush"></i><span class="t">복원</span></button>
+      <button class="tool" data-tool="wand" title="마술봉 (W)"><i data-icon="wand"></i><span class="t">마술봉</span></button>
+      <button class="tool" data-tool="lasso" title="올가미 (L)"><i data-icon="lasso"></i><span class="t">올가미</span></button>
+      <span class="sep"></span>
+      <button class="tool" id="undoBtn" title="되돌리기 (Ctrl+Z)" disabled><i data-icon="undo"></i></button>
+      <button class="tool" id="redoBtn" title="다시 하기 (Ctrl+Shift+Z)" disabled><i data-icon="redo"></i></button>
+      <span class="sep"></span>
+      <button class="tool" id="zoomOut" title="축소 (-)"><i data-icon="minus"></i></button>
+      <span class="zoomv" id="zoomV">100%</span>
+      <button class="tool" id="zoomIn" title="확대 (+)"><i data-icon="plus"></i></button>
+      <button class="tool" id="fitBtn" title="화면에 맞추기 (0)"><i data-icon="fit"></i></button>
+      <span class="grow"></span>
+      <div class="seg" id="viewSeg" title="보기 (M)">
+        <button data-v="cut" aria-pressed="true">결과</button>
+        <button data-v="mask" aria-pressed="false">지운 곳 표시</button>
+      </div>
+      <button class="tool" id="cmpBtn" title="누르고 있는 동안 원본 보기 (O)"><i data-icon="eye"></i><span class="t">원본</span></button>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <div class="pvwrap" id="pvWrap" hidden><canvas id="pv" class="checker"></canvas><div class="pvinfo" id="pvInfo"></div></div>
+      <div class="drop" id="drop">
+        <div class="big"><i data-icon="image"></i></div>
+        <h1>사진을 불러와 배경을 지워요</h1>
+        <p>인물, 물건, 음식, 반려동물 사진의 배경을 지우고 투명 PNG나 원하는 색 배경으로 저장해요. 사진은 이 기기 안에서만 처리하고 어디에도 올리지 않아요.</p>
+        <div class="btns">
+          <button class="btn primary" id="hPick"><i data-icon="image"></i>사진 고르기</button>
+          <button class="btn line" id="hPaste"><i data-icon="copy"></i>붙여넣기</button>
+          <button class="btn line" id="hSample"><i data-icon="sparkle"></i>예제로 해 보기</button>
+        </div>
+        <p class="muted" style="font-size:12px;margin:14px auto 0">여기로 사진을 끌어다 놓거나 Ctrl+V로 붙여넣어도 돼요. 여러 장을 한 번에 불러와 모두 처리할 수 있어요.</p>
+        <div class="feat">
+          <div><b>AI 자동 지우기</b>인물용·사물용 모델이 이 기기 안에서 돌아가요. 처음 한 번만 모델을 내려받아요.</div>
+          <div><b>AI 없이도</b>단색 배경, 그려서 나누기, 색 지우기(크로마키)는 인터넷 없이 바로 돼요.</div>
+          <div><b>꼼꼼한 손질</b>지우개·복원 브러시, 마술봉, 올가미, S펜 전용 모드, 가장자리 다듬기.</div>
+        </div>
+      </div>
+      <div class="busy" id="busy" hidden>
+        <div class="box">
+          <div class="spin"></div>
+          <b id="busyT">처리하는 중</b>
+          <small id="busyS"></small>
+          <div class="bar ind" id="busyBarW"><i id="busyBar"></i></div>
+          <button class="btn line sm" id="busyCancel" hidden>그만하기</button>
+        </div>
+      </div>
+    </div>
+    <div class="strip" id="strip" hidden></div>
+  </section>
+
+  <aside class="panel" id="side">
+    <div class="ph">
+      <div><h2 id="sideT">자동 지우기</h2><p id="sideS">방법을 골라 배경을 한 번에 지워요</p></div>
+      <button class="icon-btn collapse" id="sideToggle" title="접기·펼치기"><i data-icon="chevron"></i></button>
+    </div>
+    <div class="pbody" id="sideBody">
+
+      <!-- ===== 자동 ===== -->
+      <div class="pane" data-pane="auto">
+        <div class="sec">
+          <h3>AI 자동 지우기 <span class="v" id="devV"></span></h3>
+          <div class="mcards" id="modelCards">
+            <button class="mcard" data-model="person"><span class="ic"><i data-icon="person"></i></span><span class="tx"><b>인물용</b><small>사람이 나온 사진에 알맞아요. 가볍고 빨라요. (MODNet · 약 26MB)</small></span></button>
+            <button class="mcard" data-model="general"><span class="ic"><i data-icon="box"></i></span><span class="tx"><b>사물·정밀</b><small>물건, 음식, 동물, 복잡한 사진. 무겁고 느리지만 더 꼼꼼해요. (BiRefNet lite · <span id="genMB">115MB</span>)</small></span></button>
+          </div>
+          <div class="btns g2">
+            <button class="btn primary" id="aiBtn"><i data-icon="sparkle"></i>AI로 지우기</button>
+            <button class="btn line" id="aiAllBtn" hidden><i data-icon="layers"></i>모든 사진에</button>
+          </div>
+          <div class="mstat" id="mStat"></div>
+          <div class="field" style="margin-top:12px">
+            <label for="devSel">계산 장치</label>
+            <select class="inp" id="devSel"><option value="auto">자동 (GPU가 되면 GPU)</option><option value="gpu">GPU (WebGPU)</option><option value="cpu">CPU (느리지만 어디서나)</option></select>
+          </div>
+          <p class="hint" style="margin-top:8px">사진은 기기 밖으로 나가지 않아요. 처음 쓸 때만 AI 모델 파일을 인터넷에서 내려받아 브라우저에 저장하고, 그 뒤로는 인터넷 없이도 돼요.</p>
+        </div>
+
+        <div class="sec">
+          <h3>단색 배경 지우기 <span class="v">AI 없음</span></h3>
+          <p class="hint">흰 벽, 스튜디오, 책상처럼 배경이 고른 사진에 좋아요. 사진 가장자리의 색을 배경으로 보고 이어진 곳을 지워요.</p>
+          <div class="field"><label>비슷한 색 범위 <span class="v" id="solidTolV"></span></label><input type="range" class="rng" id="solidTol" min="4" max="90" /></div>
+          <div class="field"><label>가장자리 부드럽게 <span class="v" id="solidSoftV"></span></label><input type="range" class="rng" id="solidSoft" min="0" max="6" /></div>
+          <label class="switch"><span>안쪽 빈 곳도 지우기<small>손잡이 안쪽처럼 둘러싸인 배경도 찾아 지워요</small></span><input type="checkbox" id="solidHoles" /></label>
+          <div class="btns g2" style="margin-top:8px">
+            <button class="btn primary" id="solidBtn"><i data-icon="drop"></i>배경 지우기</button>
+            <button class="btn line" id="solidAllBtn" hidden><i data-icon="layers"></i>모든 사진에</button>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h3>그려서 나누기 <span class="v">AI 없음</span></h3>
+          <p class="hint">남길 대상 위에 초록으로, 지울 배경 위에 빨강으로 몇 번 쓱 그어 주면 색과 경계를 따라 나눠요. 결과가 아쉬우면 더 그어서 다시 나누세요.</p>
+          <div class="btns g2">
+            <button class="btn line" data-tool="keep" id="keepPen"><i data-icon="pen"></i>남길 곳 칠하기</button>
+            <button class="btn line" data-tool="drop" id="dropPen"><i data-icon="pen"></i>지울 곳 칠하기</button>
+          </div>
+          <label class="switch" style="margin-top:6px"><span>사진 테두리는 배경으로 보기<small>대상이 사진 끝에 닿아 있으면 끄세요</small></span><input type="checkbox" id="segBorder" /></label>
+          <div class="btns g2" style="margin-top:8px">
+            <button class="btn primary" id="segBtn"><i data-icon="scissors"></i>나누기</button>
+            <button class="btn ghost" id="hintClr"><i data-icon="x"></i>칠한 것 지우기</button>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h3>색 지우기 (크로마키) <span class="v">AI 없음</span></h3>
+          <p class="hint">초록·파랑 배경처럼 한 가지 색을 사진 전체에서 지워요. 스포이트로 사진에서 색을 찍을 수 있어요.</p>
+          <div class="crow" style="margin-bottom:10px">
+            <span class="cpick" style="background:var(--key)" id="keySw"><input type="color" id="keyColor" /></span>
+            <code id="keyHex"></code>
+            <span class="grow"></span>
+            <button class="btn line sm" data-tool="pick" id="pickBtn"><i data-icon="pipette"></i>스포이트</button>
+          </div>
+          <div class="field"><label>비슷한 색 범위 <span class="v" id="keyTolV"></span></label><input type="range" class="rng" id="keyTol" min="4" max="90" /></div>
+          <div class="field"><label>부드러운 정도 <span class="v" id="keySoftV"></span></label><input type="range" class="rng" id="keySoft" min="0" max="40" /></div>
+          <label class="switch"><span>배경색 번짐 빼기<small>가장자리에 묻은 초록·파랑 기운을 줄여요</small></span><input type="checkbox" id="keySpill" /></label>
+          <button class="btn primary block" id="keyBtn" style="margin-top:8px"><i data-icon="drop"></i>이 색 지우기</button>
+        </div>
+      </div>
+
+      <!-- ===== 손질 ===== -->
+      <div class="pane" data-pane="fix" hidden>
+        <div class="sec">
+          <h3>도구</h3>
+          <div class="chips" id="toolChips">
+            <button class="chip" data-tool="erase"><i data-icon="eraser"></i>지우개</button>
+            <button class="chip" data-tool="restore"><i data-icon="brush"></i>복원</button>
+            <button class="chip" data-tool="wand"><i data-icon="wand"></i>마술봉</button>
+            <button class="chip" data-tool="lasso"><i data-icon="lasso"></i>올가미</button>
+            <button class="chip" data-tool="hand"><i data-icon="hand"></i>이동</button>
+          </div>
+          <div class="toolopt" data-opt="brush" style="margin-top:14px">
+            <div class="field"><label>브러시 크기 <span class="v" id="bSizeV"></span></label><input type="range" class="rng" id="bSize" min="4" max="240" /></div>
+            <div class="field"><label>단단함 <span class="v" id="bHardV"></span></label><input type="range" class="rng" id="bHard" min="0" max="100" /></div>
+            <label class="switch"><span>같은 색만 칠하기<small>처음 누른 곳과 비슷한 색만 지우거나 살려요. 머리카락 주변에 좋아요</small></span><input type="checkbox" id="bMatch" /></label>
+            <div class="field" id="bTolF"><label>색 범위 <span class="v" id="bTolV"></span></label><input type="range" class="rng" id="bTol" min="4" max="90" /></div>
+          </div>
+          <div class="toolopt" data-opt="wand" style="margin-top:14px" hidden>
+            <div class="seg" id="wandMode" style="margin-bottom:12px"><button data-m="sub">누른 곳 지우기</button><button data-m="add">누른 곳 살리기</button></div>
+            <div class="field"><label>색 범위 <span class="v" id="wTolV"></span></label><input type="range" class="rng" id="wTol" min="2" max="90" /></div>
+            <label class="switch"><span>이어진 곳만<small>끄면 사진 전체에서 비슷한 색을 모두 골라요</small></span><input type="checkbox" id="wContig" /></label>
+          </div>
+          <div class="toolopt" data-opt="lasso" style="margin-top:14px" hidden>
+            <div class="seg" id="lassoMode" style="margin-bottom:8px"><button data-m="sub">둘러싼 곳 지우기</button><button data-m="add">둘러싼 곳 살리기</button></div>
+            <p class="hint">손가락이나 펜으로 영역을 빙 둘러 그리면 안쪽이 지워지거나 살아나요.</p>
+          </div>
+          <label class="switch" style="margin-top:6px"><span>펜으로만 칠하기<small>S펜·마우스로 칠하고, 손가락은 화면 이동·확대만 해요</small></span><input type="checkbox" id="penOnly" /></label>
+        </div>
+        <div class="sec">
+          <h3>가장자리 다듬기</h3>
+          <div class="btns g2">
+            <button class="btn line sm" data-edge="soft"><i data-icon="blurI"></i>부드럽게</button>
+            <button class="btn line sm" data-edge="hard"><i data-icon="contrast"></i>또렷하게</button>
+            <button class="btn line sm" data-edge="shrink"><i data-icon="shrink"></i>안쪽으로 1칸</button>
+            <button class="btn line sm" data-edge="grow"><i data-icon="growI"></i>바깥으로 1칸</button>
+          </div>
+          <button class="btn line sm block" data-edge="clean" style="margin-top:6px"><i data-icon="sparkle"></i>작은 얼룩·구멍 정리</button>
+          <label class="switch" style="margin-top:8px"><span>가장자리 색 번짐 줄이기<small>반투명한 가장자리에 남은 옛 배경색을 대상 색으로 바꿔요</small></span><input type="checkbox" id="defringe" /></label>
+        </div>
+        <div class="sec">
+          <h3>전체</h3>
+          <div class="btns g2">
+            <button class="btn line sm" id="invBtn"><i data-icon="invert"></i>반대로 바꾸기</button>
+            <button class="btn line sm" id="allOnBtn"><i data-icon="refresh"></i>처음 사진으로</button>
+          </div>
+        </div>
+        <div class="sec">
+          <h3>보기 배경</h3>
+          <div class="chips" id="viewBgChips">
+            <button class="chip" data-vb="check">체크무늬</button>
+            <button class="chip" data-vb="#FFFFFF">흰색</button>
+            <button class="chip" data-vb="#1C2824">검정</button>
+            <button class="chip" data-vb="#3BA55C">초록</button>
+            <button class="chip" data-vb="#D4483B">빨강</button>
+          </div>
+          <p class="hint" style="margin-top:10px">여러 색 위에서 보면 덜 지워진 곳이 잘 보여요. 저장할 때 배경에는 영향이 없어요.</p>
+        </div>
+      </div>
+
+      <!-- ===== 배경·저장 ===== -->
+      <div class="pane" data-pane="out" hidden>
+        <div class="sec">
+          <h3>새 배경</h3>
+          <div class="chips" id="bgChips">
+            <button class="chip" data-bg="none">투명</button>
+            <button class="chip" data-bg="color">단색</button>
+            <button class="chip" data-bg="grad">그라데이션</button>
+            <button class="chip" data-bg="blur">흐린 원래 배경</button>
+            <button class="chip" data-bg="image">사진</button>
+          </div>
+          <div id="bgColorF" class="stack" style="margin-top:12px">
+            <div class="swatches" id="sw1"></div>
+            <div class="crow"><span class="lbl" id="c1L">색</span><span class="cpick" id="c1Sw"><input type="color" id="c1" /></span><code id="c1Hex"></code></div>
+            <div class="crow" id="c2Row"><span class="lbl">아래</span><span class="cpick" id="c2Sw"><input type="color" id="c2" /></span><code id="c2Hex"></code></div>
+          </div>
+          <div class="field" id="bgBlurF" style="margin-top:12px"><label>흐림 정도 <span class="v" id="blurV"></span></label><input type="range" class="rng" id="blurAmt" min="2" max="60" /></div>
+          <div id="bgImgF" style="margin-top:12px"><button class="btn line sm" id="bgImgBtn"><i data-icon="image"></i>배경 사진 고르기</button> <span class="muted" id="bgImgN" style="font-size:12px"></span></div>
+        </div>
+        <div class="sec">
+          <h3>효과</h3>
+          <div class="field"><span class="lbl">그림자</span>
+            <div class="seg" id="shSeg"><button data-s="none">없음</button><button data-s="soft">부드럽게</button><button data-s="floor">바닥</button></div>
+          </div>
+          <div class="field" id="shAmtF"><label>그림자 진하기 <span class="v" id="shAmtV"></span></label><input type="range" class="rng" id="shAmt" min="5" max="90" /></div>
+          <div class="field"><label>스티커 테두리 <span class="v" id="olV"></span></label><input type="range" class="rng" id="ol" min="0" max="20" /></div>
+          <div class="crow" id="olRow"><span class="lbl">색</span><span class="cpick" id="ocSw"><input type="color" id="oc" /></span><code id="ocHex"></code></div>
+        </div>
+        <div class="sec">
+          <h3>구도·크기</h3>
+          <div class="chips" id="fitChips">
+            <button class="chip" data-fit="orig">원래 그대로</button>
+            <button class="chip" data-fit="trim">대상에 맞춰 자르기</button>
+            <button class="chip" data-fit="1:1">1:1</button>
+            <button class="chip" data-fit="4:5">4:5</button>
+            <button class="chip" data-fit="3:4">3:4 (증명)</button>
+            <button class="chip" data-fit="16:9">16:9</button>
+            <button class="chip" data-fit="9:16">9:16</button>
+          </div>
+          <div class="field" id="padF" style="margin-top:12px"><label>대상 주변 여백 <span class="v" id="padV"></span></label><input type="range" class="rng" id="pad" min="0" max="40" /></div>
+          <div class="field" style="margin-top:8px"><label for="maxSel">긴 변 크기</label>
+            <select class="inp" id="maxSel"><option value="0">원본 크기</option><option value="4096">4096px</option><option value="3000">3000px</option><option value="2048">2048px</option><option value="1600">1600px</option><option value="1080">1080px</option><option value="800">800px</option><option value="512">512px</option></select>
+          </div>
+        </div>
+        <div class="sec">
+          <h3>파일</h3>
+          <div class="seg" id="fmtSeg" style="margin-bottom:12px"><button data-f="png">PNG</button><button data-f="webp">WebP</button><button data-f="jpg">JPG</button></div>
+          <div class="field" id="qF"><label>화질 <span class="v" id="qV"></span></label><input type="range" class="rng" id="q" min="50" max="100" /></div>
+          <div class="field"><label for="fname">파일 이름</label><input class="inp" id="fname" /></div>
+          <p class="hint" id="fmtHint"></p>
+          <div class="btns g2">
+            <button class="btn primary" id="saveBtn"><i data-icon="download"></i>저장</button>
+            <button class="btn line" id="shareBtn"><i data-icon="share"></i>공유</button>
+            <button class="btn line" id="copyBtn"><i data-icon="copy"></i>복사</button>
+            <button class="btn line" id="maskBtn"><i data-icon="mask"></i>마스크 저장</button>
+          </div>
+          <button class="btn line block" id="zipBtn" style="margin-top:6px" hidden><i data-icon="zip"></i>모든 사진 저장 (ZIP)</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="foot"><i data-icon="shield"></i>BRRemover는 사진을 이 기기 안에서만 처리해요. 사진은 서버로 올리지 않아요. AI 자동 지우기를 쓸 때만 처음 한 번 모델 파일을 내려받아요.</div>
+
+<input type="file" id="fPick" accept="image/*" multiple hidden />
+<input type="file" id="fBg" accept="image/*" hidden />
+
+<dialog id="helpDlg" class="wide">
+  <div class="dlg-head"><h2>BRRemover 쓰는 법<small>사진 배경을 지우고 새 배경으로 저장해요</small></h2><button class="icon-btn" id="helpX" title="닫기"><i data-icon="x"></i></button></div>
+  <div class="dlg-body help">
+    <div><h4>1. 자동으로 지우기</h4><ul>
+      <li><b>AI 인물용</b>: 사람 사진. 가볍고 빨라요.</li>
+      <li><b>AI 사물·정밀</b>: 물건·음식·동물·복잡한 사진. 처음 한 번 모델(약 115MB, GPU가 없으면 약 224MB)을 내려받아요. 와이파이에서 받으세요.</li>
+      <li><b>단색 배경</b>: 배경이 고른 사진. AI 없이 바로 돼요.</li>
+      <li><b>그려서 나누기</b>: 남길 곳은 초록, 지울 곳은 빨강으로 그어 주면 경계를 따라 나눠요.</li>
+      <li><b>색 지우기</b>: 초록·파랑 스크린처럼 한 색을 전체에서 지워요.</li>
+    </ul></div>
+    <div><h4>2. 손질하기</h4><ul>
+      <li>지우개·복원 브러시로 남은 곳을 지우거나 잘못 지워진 곳을 되살려요. '같은 색만 칠하기'를 켜면 머리카락 주변을 다듬기 쉬워요.</li>
+      <li>마술봉은 누른 곳과 비슷한 색 영역을, 올가미는 둘러 그린 영역을 한 번에 지우거나 살려요.</li>
+      <li>'지운 곳 표시'로 바꾸면 지워진 곳이 빨갛게 보여요. '원본'을 누르고 있으면 원래 사진이 보여요.</li>
+      <li>두 손가락으로 확대·이동해요. 태블릿에서는 '펜으로만 칠하기'를 켜면 S펜으로만 칠하고 손가락은 이동만 해요.</li>
+    </ul></div>
+    <div><h4>3. 배경·저장</h4><ul>
+      <li>투명 PNG, 단색, 그라데이션, 흐린 원래 배경, 다른 사진을 배경으로 쓸 수 있어요.</li>
+      <li>그림자, 스티커 테두리, 대상에 맞춰 자르기, 1:1·4:5·3:4 비율, 크기와 파일 형식을 고를 수 있어요.</li>
+      <li>여러 장을 불러왔다면 '모든 사진에'로 한 번에 지우고 ZIP으로 모아 저장해요.</li>
+    </ul></div>
+    <div><h4>단축키</h4>
+      <div class="keys">
+        <kbd>E</kbd><span>지우개</span><kbd>R</kbd><span>복원</span><kbd>W</kbd><span>마술봉</span><kbd>L</kbd><span>올가미</span>
+        <kbd>H · 스페이스</kbd><span>이동</span><kbd>[ ]</kbd><span>브러시 크기</span><kbd>M</kbd><span>지운 곳 표시</span><kbd>O</kbd><span>누르고 있으면 원본</span>
+        <kbd>Ctrl+Z</kbd><span>되돌리기</span><kbd>0</kbd><span>화면에 맞추기</span>
+      </div>
+    </div>
+    <p>작업 중인 사진과 지운 결과는 이 브라우저에 저장돼서, 창을 닫았다 열어도 이어서 할 수 있어요.</p>
+  </div>
+</dialog>
+
+<dialog id="cfDlg">
+  <div class="dlg-head"><h2 id="cfT"></h2></div>
+  <div class="dlg-body"><p id="cfM"></p><div class="btn-row"><button class="btn ghost" id="cfNo">취소</button><button class="btn primary" id="cfOk">확인</button></div></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
+<script>
+'use strict';
+/* =========================================================================
+   BRRemover · outgrid — on-device background remover
+   Everything runs in this browser. Photos are never uploaded.
+   Automatic methods:
+     · AI (optional): transformers.js image-segmentation in a module Worker,
+       MODNet (people, Apache-2.0) or BiRefNet lite (general, MIT). The model
+       file is downloaded once from Hugging Face and cached by the browser.
+     · Solid background (flood fill from the border, k-means border colours)
+     · Scribble segmentation (colour models + geodesic distance, no AI)
+     · Chroma key (one colour, whole image, spill suppression)
+   Manual: erase/restore brush (optional colour match), magic wand, lasso,
+   edge soften/harden/shrink/grow, island cleanup, colour decontamination.
+   Mask = Uint8Array at "work" resolution (long side ≤ 2048); export can be at
+   the original resolution (mask upscaled). Items + masks kept in IndexedDB.
+   ========================================================================= */
+
+/* ---------- Icons ---------- */
+const ICONS = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  trash: '<path d="M4.5 7h15"/><path d="M9.5 7V5.2a1.2 1.2 0 0 1 1.2-1.2h2.6a1.2 1.2 0 0 1 1.2 1.2V7"/><path d="m6.5 7 .9 11.3a2 2 0 0 0 2 1.7h5.2a2 2 0 0 0 2-1.7L17.5 7"/>',
+  help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.6M12 16.8v.1"/>',
+  download: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
+  shield: '<path d="M12 3.5 5 6.2v5.3c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6.2z"/><path d="m9.2 12 2 2 3.8-4"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  image: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m20.5 16-5-5-8 8"/>',
+  refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
+  undo: '<path d="M8.5 5.5 4.5 9.5l4 4"/><path d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3"/>',
+  redo: '<path d="m15.5 5.5 4 4-4 4"/><path d="M19.5 9.5H10a5.5 5.5 0 0 0 0 11h3"/>',
+  wand: '<path d="m4 20 10.5-10.5M14.5 9.5l2-2a1.4 1.4 0 0 0 0-2 1.4 1.4 0 0 0-2 0l-2 2"/><path d="M19 3v3M17.5 4.5h3M20 11v2.5M18.8 12.2h2.5M9 3v2.5M7.8 4.2h2.5"/>',
+  sparkle: '<path d="M12 3.5c.6 3.9 2.2 5.6 6 6.3-3.8.7-5.4 2.4-6 6.3-.6-3.9-2.2-5.6-6-6.3 3.8-.7 5.4-2.4 6-6.3z"/><path d="M18.5 15.5c.3 1.6.9 2.3 2.5 2.6-1.6.3-2.2 1-2.5 2.6-.3-1.6-.9-2.3-2.5-2.6 1.6-.3 2.2-1 2.5-2.6z"/>',
+  brush: '<path d="M14.5 5.5l4 4-7.8 7.8-4-4z"/><path d="M6.7 13.3c-2 0-3.2 1.4-3.2 3.4 0 1.3-.4 2.2-1 2.8 3.3.4 6.2-.5 6.2-3.7"/><path d="M16.5 3.5l4 4"/>',
+  eraser: '<path d="m8.5 19.5-4-4a1.6 1.6 0 0 1 0-2.3l8.7-8.7a1.6 1.6 0 0 1 2.3 0l4 4a1.6 1.6 0 0 1 0 2.3l-8.7 8.7z"/><path d="M8.5 19.5h11M8 10l6.5 6.5"/>',
+  lasso: '<path d="M7.2 15.6C4.9 14.5 3.5 12.6 3.5 10.5c0-3.6 3.8-6.5 8.5-6.5s8.5 2.9 8.5 6.5-3.8 6.5-8.5 6.5c-1.2 0-2.3-.2-3.3-.5"/><circle cx="7.5" cy="17" r="1.6"/><path d="M7 18.6c-.3 1.2-1 1.9-2 1.9"/>',
+  hand: '<path d="M8 13V6.2a1.4 1.4 0 0 1 2.8 0V11"/><path d="M10.8 11V4.9a1.4 1.4 0 0 1 2.8 0V11"/><path d="M13.6 11V6a1.4 1.4 0 0 1 2.8 0v5.5"/><path d="M16.4 9.5a1.4 1.4 0 0 1 2.8 0v4.8a6.2 6.2 0 0 1-6.2 6.2h-1.3a6 6 0 0 1-4.8-2.4L4.3 14.6a1.4 1.4 0 0 1 2.1-1.9L8 14.3"/>',
+  fit: '<path d="M4.5 9V5.5a1 1 0 0 1 1-1H9M15 4.5h3.5a1 1 0 0 1 1 1V9M19.5 15v3.5a1 1 0 0 1-1 1H15M9 19.5H5.5a1 1 0 0 1-1-1V15"/><rect x="8.5" y="8.5" width="7" height="7" rx="1.2"/>',
+  eye: '<path d="M2.8 12S6 5.8 12 5.8 21.2 12 21.2 12 18 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/><path d="m3.5 16.3 8.5 4.2 8.5-4.2"/>',
+  drop: '<path d="M12 3.5s6 6.4 6 10.6a6 6 0 0 1-12 0c0-4.2 6-10.6 6-10.6z"/>',
+  pipette: '<path d="m13.5 7.5 3 3M5 19l1-3.5 8.5-8.5a2.1 2.1 0 0 1 3 3L9 18.5z"/><path d="m14.5 5.5 1.2-1.2a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8l-1.2 1.2"/>',
+  pen: '<path d="M4.5 19.5 5.6 15 15.8 4.8a1.9 1.9 0 0 1 2.7 0l.7.7a1.9 1.9 0 0 1 0 2.7L9 18.4z"/><path d="m13.8 6.8 3.4 3.4"/>',
+  scissors: '<circle cx="6.5" cy="7" r="2.6"/><circle cx="6.5" cy="17" r="2.6"/><path d="M8.6 8.6 19.5 17.5M8.6 15.4 19.5 6.5"/>',
+  share: '<circle cx="17.5" cy="5.8" r="2.3"/><circle cx="6.5" cy="12" r="2.3"/><circle cx="17.5" cy="18.2" r="2.3"/><path d="m8.5 10.9 7-3.9M8.5 13.1l7 3.9"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+  mask: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M12 4v16" /><path d="M12 8.5a3.5 3.5 0 0 1 0 7" fill="currentColor"/>',
+  person: '<circle cx="12" cy="8" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/>',
+  box: '<path d="m12 3.5 8 4.2v8.6l-8 4.2-8-4.2V7.7z"/><path d="m4 7.7 8 4.2 8-4.2M12 11.9v8.6"/>',
+  zip: '<path d="M6.5 3.5h11v17h-11z"/><path d="M12 3.5v2M12 7.5v2M12 11.5v2"/><rect x="10.5" y="14.5" width="3" height="3" rx=".8"/>',
+  invert: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
+  contrast: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 7.5h5M12 11.5h7M12 15.5h6"/>',
+  blurI: '<circle cx="12" cy="12" r="7.5" stroke-dasharray="2.2 2.6"/><circle cx="12" cy="12" r="3.2"/>',
+  shrink: '<path d="M4 4l5 5M9 5v4H5M20 20l-5-5M15 19v-4h4M20 4l-5 5M19 9h-4V5M4 20l5-5M5 15h4v4"/>',
+  growI: '<path d="M9 9 4 4M4 8V4h4M15 15l5 5M20 16v4h-4M15 9l5-5M16 4h4v4M9 15l-5 5M8 20H4v-4"/>',
+};
+function icon(n, cls = '') { return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`; }
+function hydrateIcons(root = document) { root.querySelectorAll('i[data-icon]').forEach(el => { const t = document.createElement('template'); t.innerHTML = icon(el.dataset.icon, el.className); el.replaceWith(t.content.firstChild); }); }
+
+/* ---------- Helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('brremover.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('brremover.' + k, JSON.stringify(v)); } catch {} },
+};
+function merge(d, s) { const o = { ...d }; if (s && typeof s === 'object') for (const k in s) if (k in d) o[k] = (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k])) ? merge(d[k], s[k]) : s[k]; return o; }
+function fmtSize(b) { if (!b) return '0 B'; const u = ['B', 'KB', 'MB', 'GB']; let i = 0; while (b >= 1024 && i < 3) { b /= 1024; i++; } return (i >= 2 ? b.toFixed(b < 10 ? 1 : 0) : Math.round(b)) + ' ' + u[i]; }
+function download(name, data, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+let toastTimer;
+function toast(msg, { err = false, action, onAction, ms = 3200 } = {}) {
+  const t = $('#toast'); $('#toastMsg').textContent = msg; t.classList.toggle('err', err);
+  const b = $('#toastAct'); b.hidden = !action; b.textContent = action || ''; b.onclick = () => { t.classList.remove('show'); onAction && onAction(); };
+  t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), action ? Math.max(ms, 6000) : ms);
+}
+function confirmDlg(title, msg, okLabel = '확인', danger = false) {
+  return new Promise(res => {
+    const d = $('#cfDlg'); $('#cfT').textContent = title; $('#cfM').textContent = msg;
+    const ok = $('#cfOk'); ok.textContent = okLabel; ok.className = 'btn ' + (danger ? 'rec' : 'primary');
+    const done = v => { d.close(); res(v); };
+    ok.onclick = () => done(true); $('#cfNo').onclick = () => done(false); d.oncancel = e => { e.preventDefault(); done(false); };
+    d.showModal();
+  });
+}
+function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; }
+function hex2rgb(h) { h = String(h || '#000').replace('#', ''); if (h.length === 3) h = h.replace(/./g, c => c + c); const n = parseInt(h, 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function rgb2hex(r, g, b) { return '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase(); }
+function canvasToBlob(c, type = 'image/png', q) { return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), type, q)); }
+
+/* ---------- Settings ---------- */
+const DEF = {
+  work: 2048, model: 'person', device: 'auto',
+  solidTol: 30, solidSoft: 1, solidHoles: true,
+  segBorder: true,
+  keyColor: '#00B140', keyTol: 30, keySoft: 14, keySpill: true,
+  brush: { size: 40, hard: 60, match: false, tol: 28 },
+  wand: { tol: 26, contig: true, mode: 'sub' },
+  lasso: { mode: 'sub' },
+  penOnly: false, defringe: true, viewBg: 'check',
+  out: { bg: 'none', c1: '#FFFFFF', c2: '#D9C8A9', blur: 18, shadow: 'none', shAmt: 35, ol: 0, oc: '#FFFFFF', fit: 'orig', pad: 6, max: 0, fmt: 'png', q: 92 },
+};
+let S = merge(DEF, store.get('settings'));
+const saveS = () => store.set('settings', S);
+
+/* ---------- State ---------- */
+let items = [];          // {id,name,file,ow,oh,W,H,mask,hint,thumb,done}
+let cur = null;          // current item
+let src = null;          // Uint8ClampedArray RGBA of cur at W×H
+let tab = 'auto', tool = 'erase', prevTool = 'erase';
+let viewMode = 'cut', comparing = false;
+const view = { z: 1, x: 0, y: 0 };
+const undoS = [], redoS = [];
+const UNDO_MAX = 14;
+let bgImage = null; // ImageBitmap for "image" background
+let busyCancel = false;
+
+const srcCv = mkCanvas(1, 1), cutCv = mkCanvas(1, 1), ovCv = mkCanvas(1, 1), hintCv = mkCanvas(1, 1);
+let cutImg = null, ovImg = null, hintImg = null;
+const cv = $('#cv'), cx = cv.getContext('2d');
+
+/* ---------- IndexedDB ---------- */
+const DB = {
+  db: null,
+  open() {
+    if (this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('brremover', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('items', { keyPath: 'id' }); };
+      r.onsuccess = () => { this.db = r.result; res(this.db); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('items', mode); const st = t.objectStore('items'); const out = fn(st); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }); },
+  put(v) { return this.tx('readwrite', st => st.put(v)).catch(() => {}); },
+  del(id) { return this.tx('readwrite', st => st.delete(id)).catch(() => {}); },
+  clear() { return this.tx('readwrite', st => st.clear()).catch(() => {}); },
+  all() { return this.tx('readonly', st => st.getAll()).catch(() => []); },
+};
+const persistT = new Map();
+function persist(it, delay = 900) {
+  clearTimeout(persistT.get(it.id));
+  persistT.set(it.id, setTimeout(() => {
+    persistT.delete(it.id);
+    if (!items.includes(it)) return;
+    DB.put({ id: it.id, name: it.name, file: it.file, ow: it.ow, oh: it.oh, W: it.W, H: it.H, mask: it.mask, thumb: it.thumb, done: it.done, order: items.indexOf(it) });
+  }, delay));
+}
+
+/* ---------- Loading images ---------- */
+async function decodeAt(file, w, h) {
+  try { return await createImageBitmap(file, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }); }
+  catch { const b = await createImageBitmap(file); const c = mkCanvas(w, h); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, w, h); b.close && b.close(); return c; }
+}
+async function getSrc(it) {
+  const b = await decodeAt(it.file, it.W, it.H);
+  const c = mkCanvas(it.W, it.H); const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(b, 0, 0, it.W, it.H); b.close && b.close();
+  return x.getImageData(0, 0, it.W, it.H).data;
+}
+function isImg(f) { return f && (/^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(f.name || '')); }
+async function addFiles(list) {
+  const files = [...list].filter(isImg);
+  if (!files.length) { toast('사진 파일이 아니에요', { err: true }); return; }
+  let first = null, bad = 0;
+  showBusy('사진 여는 중', `${files.length}장`);
+  for (const f of files) {
+    try {
+      const bmp = await createImageBitmap(f);
+      const ow = bmp.width, oh = bmp.height;
+      const s = Math.min(1, S.work / Math.max(ow, oh));
+      const W = Math.max(1, Math.round(ow * s)), H = Math.max(1, Math.round(oh * s));
+      const it = { id: uid(), name: (f.name || '사진').replace(/\.[^.]+$/, '') || '사진', file: f, ow, oh, W, H, mask: new Uint8Array(W * H).fill(255), hint: null, thumb: '', done: false };
+      it.thumb = thumbFrom(bmp, ow, oh);
+      bmp.close && bmp.close();
+      items.push(it); persist(it, 50);
+      if (!first) first = it;
+    } catch (e) { bad++; }
+  }
+  hideBusy();
+  if (bad) toast(`${bad}장은 열 수 없었어요 (HEIC 등은 JPG로 바꿔 주세요)`, { err: true });
+  renderStrip();
+  if (first) await select(first);
+}
+function thumbFrom(srcImg, w, h, maskCanvas) {
+  const s = 116 / Math.max(w, h); const tw = Math.max(1, Math.round(w * s)), th = Math.max(1, Math.round(h * s));
+  const c = mkCanvas(tw, th); const x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(srcImg, 0, 0, tw, th);
+  return c.toDataURL('image/webp', .8);
+}
+function updThumb() {
+  if (!cur) return;
+  const s = 116 / Math.max(cur.W, cur.H); const tw = Math.max(1, Math.round(cur.W * s)), th = Math.max(1, Math.round(cur.H * s));
+  const c = mkCanvas(tw, th); const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, tw, th); x.fillStyle = '#E6E1D6';
+  for (let yy = 0; yy < th; yy += 6) for (let xx = (yy / 6 % 2) * 6; xx < tw; xx += 12) x.fillRect(xx, yy, 6, 6);
+  x.imageSmoothingQuality = 'high'; x.drawImage(cutCv, 0, 0, tw, th);
+  cur.thumb = c.toDataURL('image/webp', .8);
+  const im = $(`.thumb[data-id="${cur.id}"] img`); if (im) im.src = cur.thumb;
+}
+
+async function select(it) {
+  if (!it) return;
+  if (cur && cur !== it) { persist(cur, 0); }
+  cur = it; undoS.length = 0; redoS.length = 0; updUndo();
+  showBusy('사진 여는 중', it.name);
+  try { src = await getSrc(it); }
+  catch { hideBusy(); toast('사진을 다시 열 수 없어요', { err: true }); return; }
+  for (const c of [srcCv, cutCv, ovCv, hintCv]) { c.width = it.W; c.height = it.H; }
+  const sx = srcCv.getContext('2d'); const sd = sx.createImageData(it.W, it.H); sd.data.set(src); sx.putImageData(sd, 0, 0);
+  cutImg = cutCv.getContext('2d').createImageData(it.W, it.H);
+  ovImg = ovCv.getContext('2d').createImageData(it.W, it.H);
+  hintImg = null;
+  const od = ovImg.data; for (let i = 0; i < od.length; i += 4) { od[i] = 214; od[i + 1] = 56; od[i + 2] = 52; }
+  rebuildAll();
+  if (it.hint) rebuildHint();
+  hideBusy();
+  $('#drop').hidden = true;
+  fitView(); renderStrip(); renderApplied(); renderPanes();
+  if (tab === 'out') schedulePreview(0);
+}
+
+/* ---------- Rendering of mask → canvases ---------- */
+function rebuildAll() {
+  if (!cur) return;
+  const m = cur.mask, d = cutImg.data, o = ovImg.data, N = cur.W * cur.H;
+  if (S.defringe) d.set(decontam(src, m, cur.W, cur.H));
+  else d.set(src);
+  for (let i = 0; i < N; i++) { d[i * 4 + 3] = m[i]; o[i * 4 + 3] = (255 - m[i]) * .62; }
+  cutCv.getContext('2d').putImageData(cutImg, 0, 0);
+  ovCv.getContext('2d').putImageData(ovImg, 0, 0);
+  draw();
+}
+function updRect(x0, y0, x1, y1) {
+  if (!cur) return;
+  const W = cur.W, H = cur.H;
+  x0 = clamp(Math.floor(x0), 0, W); y0 = clamp(Math.floor(y0), 0, H); x1 = clamp(Math.ceil(x1), 0, W); y1 = clamp(Math.ceil(y1), 0, H);
+  if (x1 <= x0 || y1 <= y0) return;
+  const m = cur.mask, d = cutImg.data, o = ovImg.data;
+  for (let y = y0; y < y1; y++) for (let x = x0, i = y * W + x0; x < x1; x++, i++) {
+    const j = i * 4; d[j] = src[j]; d[j + 1] = src[j + 1]; d[j + 2] = src[j + 2]; d[j + 3] = m[i]; o[j + 3] = (255 - m[i]) * .62;
+  }
+  cutCv.getContext('2d').putImageData(cutImg, 0, 0, x0, y0, x1 - x0, y1 - y0);
+  ovCv.getContext('2d').putImageData(ovImg, 0, 0, x0, y0, x1 - x0, y1 - y0);
+}
+function rebuildHint() {
+  if (!cur) return;
+  if (!hintImg) hintImg = hintCv.getContext('2d').createImageData(cur.W, cur.H);
+  const h = cur.hint, d = hintImg.data;
+  for (let i = 0; i < h.length; i++) { const j = i * 4, v = h ? h[i] : 0; if (v === 1) { d[j] = 46; d[j + 1] = 170; d[j + 2] = 96; d[j + 3] = 190; } else if (v === 2) { d[j] = 214; d[j + 1] = 56; d[j + 2] = 52; d[j + 3] = 190; } else d[j + 3] = 0; }
+  hintCv.getContext('2d').putImageData(hintImg, 0, 0);
+}
+function updHintRect(x0, y0, x1, y1) {
+  const W = cur.W, H = cur.H; x0 = clamp(Math.floor(x0), 0, W); y0 = clamp(Math.floor(y0), 0, H); x1 = clamp(Math.ceil(x1), 0, W); y1 = clamp(Math.ceil(y1), 0, H);
+  if (x1 <= x0 || y1 <= y0) return;
+  if (!hintImg) hintImg = hintCv.getContext('2d').createImageData(W, H);
+  const h = cur.hint, d = hintImg.data;
+  for (let y = y0; y < y1; y++) for (let x = x0, i = y * W + x0; x < x1; x++, i++) { const j = i * 4, v = h[i]; if (v === 1) { d[j] = 46; d[j + 1] = 170; d[j + 2] = 96; d[j + 3] = 190; } else if (v === 2) { d[j] = 214; d[j + 1] = 56; d[j + 2] = 52; d[j + 3] = 190; } else d[j + 3] = 0; }
+  hintCv.getContext('2d').putImageData(hintImg, 0, 0, x0, y0, x1 - x0, y1 - y0);
+}
+let cutT = 0;
+function afterEdit(full = true) {
+  if (!cur) return;
+  cur.done = true;
+  if (full) rebuildAll(); else { draw(); clearTimeout(cutT); if (S.defringe) cutT = setTimeout(rebuildAll, 250); }
+  updThumbSoon(); persist(cur); renderStrip(); updUndo();
+  if (tab === 'out') schedulePreview();
+}
+let thT = 0; function updThumbSoon() { clearTimeout(thT); thT = setTimeout(updThumb, 400); }
+
+/* ---------- Undo ---------- */
+function pushUndo() { if (!cur) return; undoS.push(cur.mask.slice()); if (undoS.length > UNDO_MAX) undoS.shift(); redoS.length = 0; updUndo(); }
+function undo() { if (!undoS.length || !cur) return; redoS.push(cur.mask); cur.mask = undoS.pop(); afterEdit(); }
+function redo() { if (!redoS.length || !cur) return; undoS.push(cur.mask); cur.mask = redoS.pop(); afterEdit(); }
+function updUndo() { $('#undoBtn').disabled = !undoS.length; $('#redoBtn').disabled = !redoS.length; }
+
+/* ---------- Image-processing core ---------- */
+function boxBlurF(a, W, H, r, tmp) {
+  // separable running-sum box blur, in place, Float32Array
+  if (r < 1) return;
+  const t = tmp || new Float32Array(Math.max(W, H));
+  const inv = 1 / (2 * r + 1);
+  for (let y = 0; y < H; y++) {
+    const o = y * W; let s = 0;
+    for (let k = -r; k <= r; k++) s += a[o + clamp(k, 0, W - 1)];
+    for (let x = 0; x < W; x++) { t[x] = s * inv; s += a[o + Math.min(W - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; }
+    for (let x = 0; x < W; x++) a[o + x] = t[x];
+  }
+  for (let x = 0; x < W; x++) {
+    let s = 0;
+    for (let k = -r; k <= r; k++) s += a[clamp(k, 0, H - 1) * W + x];
+    for (let y = 0; y < H; y++) { t[y] = s * inv; s += a[Math.min(H - 1, y + r + 1) * W + x] - a[Math.max(0, y - r) * W + x]; }
+    for (let y = 0; y < H; y++) a[y * W + x] = t[y];
+  }
+}
+function blurMask(m, W, H, r, passes = 2) {
+  const f = new Float32Array(m.length); for (let i = 0; i < m.length; i++) f[i] = m[i];
+  const tmp = new Float32Array(Math.max(W, H));
+  for (let p = 0; p < passes; p++) boxBlurF(f, W, H, r, tmp);
+  for (let i = 0; i < m.length; i++) m[i] = f[i] + .5;
+}
+/* Colour decontamination: semi-transparent edge pixels take the colour of
+   nearby solid foreground (alpha-weighted average, computed on a grid ≤ ~2MP). */
+function decontam(s, m, W, H) {
+  const out = new Uint8ClampedArray(s);
+  const k = Math.max(1, Math.ceil(Math.sqrt(W * H / 2.2e6)));
+  const w = Math.ceil(W / k), h = Math.ceil(H / k), n = w * h;
+  const R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n), A = new Float32Array(n);
+  let any = false;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, a = m[i]; if (a < 200) continue;
+    const wt = a >= 250 ? 1 : ((a - 200) / 50) ** 2; const j = ((y / k) | 0) * w + ((x / k) | 0);
+    R[j] += s[i * 4] * wt; G[j] += s[i * 4 + 1] * wt; B[j] += s[i * 4 + 2] * wt; A[j] += wt;
+  }
+  for (let i = 0; i < W * H; i++) if (m[i] > 0 && m[i] < 250) { any = true; break; }
+  if (!any) return out;
+  const r = Math.max(2, Math.round(Math.max(w, h) / 220));
+  const tmp = new Float32Array(Math.max(w, h));
+  for (const a of [R, G, B, A]) { boxBlurF(a, w, h, r, tmp); boxBlurF(a, w, h, r, tmp); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, a = m[i]; if (a === 0 || a >= 250) continue;
+    const j = ((y / k) | 0) * w + ((x / k) | 0); const ww = A[j]; if (ww < 1e-4) continue;
+    const t = Math.min(1, (1 - a / 255) * 1.7), q = i * 4;
+    out[q] = s[q] * (1 - t) + R[j] / ww * t; out[q + 1] = s[q + 1] * (1 - t) + G[j] / ww * t; out[q + 2] = s[q + 2] * (1 - t) + B[j] / ww * t;
+  }
+  return out;
+}
+function kmeans(pts, K, iters = 8) {
+  // pts: Float32Array of [r,g,b]*n
+  const n = pts.length / 3; if (!n) return [];
+  K = Math.min(K, n);
+  const C = [];
+  // k-means++ lite: first random, then farthest
+  let idx = (Math.random() * n) | 0; C.push([pts[idx * 3], pts[idx * 3 + 1], pts[idx * 3 + 2]]);
+  const dist = new Float32Array(n).fill(1e12);
+  while (C.length < K) {
+    const c = C[C.length - 1]; let best = 0, bi = 0;
+    for (let i = 0; i < n; i++) { const dr = pts[i * 3] - c[0], dg = pts[i * 3 + 1] - c[1], db = pts[i * 3 + 2] - c[2]; const d = dr * dr + dg * dg + db * db; if (d < dist[i]) dist[i] = d; if (dist[i] > best) { best = dist[i]; bi = i; } }
+    if (best < 1) break;
+    C.push([pts[bi * 3], pts[bi * 3 + 1], pts[bi * 3 + 2]]);
+  }
+  const cnt = new Float64Array(C.length), acc = new Float64Array(C.length * 3);
+  for (let it = 0; it < iters; it++) {
+    cnt.fill(0); acc.fill(0);
+    for (let i = 0; i < n; i++) {
+      let bd = 1e12, bk = 0; for (let k = 0; k < C.length; k++) { const dr = pts[i * 3] - C[k][0], dg = pts[i * 3 + 1] - C[k][1], db = pts[i * 3 + 2] - C[k][2]; const d = dr * dr + dg * dg + db * db; if (d < bd) { bd = d; bk = k; } }
+      cnt[bk]++; acc[bk * 3] += pts[i * 3]; acc[bk * 3 + 1] += pts[i * 3 + 1]; acc[bk * 3 + 2] += pts[i * 3 + 2];
+    }
+    for (let k = 0; k < C.length; k++) if (cnt[k]) C[k] = [acc[k * 3] / cnt[k], acc[k * 3 + 1] / cnt[k], acc[k * 3 + 2] / cnt[k]];
+  }
+  return C.map((c, k) => ({ c, n: cnt[k] }));
+}
+function nearest(C, r, g, b) { let bd = 1e12; for (const k of C) { const dr = r - k.c[0], dg = g - k.c[1], db = b - k.c[2]; const d = dr * dr + dg * dg + db * db; if (d < bd) bd = d; } return Math.sqrt(bd); }
+// perceptual-ish colour distance (weighted RGB, "redmean")
+function cdist(r1, g1, b1, r2, g2, b2) { const rm = (r1 + r2) / 2, dr = r1 - r2, dg = g1 - g2, db = b1 - b2; return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db) / 3; }
+
+/* Connected components on a binary map (1 = in). Returns {lab, sizes}. */
+function components(bin, W, H) {
+  const lab = new Int32Array(W * H).fill(-1), sizes = [], st = new Int32Array(W * H);
+  for (let s = 0; s < W * H; s++) {
+    if (!bin[s] || lab[s] >= 0) continue;
+    const id = sizes.length; let sp = 0, cnt = 0; st[sp++] = s; lab[s] = id;
+    while (sp) { const p = st[--sp]; cnt++; const x = p % W, y = (p / W) | 0;
+      if (x > 0 && bin[p - 1] && lab[p - 1] < 0) { lab[p - 1] = id; st[sp++] = p - 1; }
+      if (x < W - 1 && bin[p + 1] && lab[p + 1] < 0) { lab[p + 1] = id; st[sp++] = p + 1; }
+      if (y > 0 && bin[p - W] && lab[p - W] < 0) { lab[p - W] = id; st[sp++] = p - W; }
+      if (y < H - 1 && bin[p + W] && lab[p + W] < 0) { lab[p + W] = id; st[sp++] = p + W; } }
+    sizes.push(cnt);
+  }
+  return { lab, sizes };
+}
+/* Remove small foreground islands and fill small enclosed holes. */
+function cleanIslands(m, W, H) {
+  const N = W * H, fg = new Uint8Array(N); for (let i = 0; i < N; i++) fg[i] = m[i] > 127 ? 1 : 0;
+  const A = components(fg, W, H); const big = Math.max(0, ...A.sizes);
+  const minFg = Math.max(N * 0.0004, big * 0.01);
+  for (let i = 0; i < N; i++) if (fg[i] && A.sizes[A.lab[i]] < minFg) m[i] = 0;
+  const bg = new Uint8Array(N); for (let i = 0; i < N; i++) bg[i] = m[i] > 127 ? 0 : 1;
+  const B = components(bg, W, H); const touch = new Uint8Array(B.sizes.length);
+  for (let x = 0; x < W; x++) { if (bg[x]) touch[B.lab[x]] = 1; const j = (H - 1) * W + x; if (bg[j]) touch[B.lab[j]] = 1; }
+  for (let y = 0; y < H; y++) { const a = y * W, b = a + W - 1; if (bg[a]) touch[B.lab[a]] = 1; if (bg[b]) touch[B.lab[b]] = 1; }
+  const minHole = N * 0.0006;
+  for (let i = 0; i < N; i++) if (bg[i] && !touch[B.lab[i]] && B.sizes[B.lab[i]] < minHole) m[i] = 255;
+}
+function morph(m, W, H, grow) {
+  const o = new Uint8Array(m.length);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let v = m[y * W + x];
+    for (let dy = -1; dy <= 1; dy++) { const yy = y + dy; if (yy < 0 || yy >= H) continue; for (let dx = -1; dx <= 1; dx++) { const xx = x + dx; if (xx < 0 || xx >= W || (dx && dy)) continue; const u = m[yy * W + xx]; v = grow ? Math.max(v, u) : Math.min(v, u); } }
+    o[y * W + x] = v;
+  }
+  m.set(o);
+}
+
+/* ----- Solid background: flood from the border with border-colour clusters ----- */
+function solidBg(s, W, H, tol, soft, holes) {
+  const N = W * H;
+  const bp = []; const step = Math.max(1, Math.floor((2 * (W + H)) / 4000));
+  const pushB = i => bp.push(s[i * 4], s[i * 4 + 1], s[i * 4 + 2]);
+  for (let x = 0; x < W; x += step) { pushB(x); pushB((H - 1) * W + x); }
+  for (let y = 0; y < H; y += step) { pushB(y * W); pushB(y * W + W - 1); }
+  let C = kmeans(new Float32Array(bp), 4, 10); const tot = C.reduce((a, b) => a + b.n, 0);
+  C = C.filter(k => k.n >= tot * 0.06); if (!C.length) return null;
+  const T = tol * 1.1, T2 = T * T;
+  const dC = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const r = s[i * 4], g = s[i * 4 + 1], b = s[i * 4 + 2]; let bd = 1e9; for (const k of C) { const d = cdist(r, g, b, k.c[0], k.c[1], k.c[2]); if (d < bd) bd = d; } dC[i] = bd; }
+  const bgm = new Uint8Array(N), st = new Int32Array(N); let sp = 0;
+  const seed = i => { if (!bgm[i] && dC[i] < T) { bgm[i] = 1; st[sp++] = i; } };
+  for (let x = 0; x < W; x++) { seed(x); seed((H - 1) * W + x); }
+  for (let y = 0; y < H; y++) { seed(y * W); seed(y * W + W - 1); }
+  const stepT = Math.max(6, T * 0.45);
+  while (sp) {
+    const p = st[--sp], x = p % W, y = (p / W) | 0, r = s[p * 4], g = s[p * 4 + 1], b = s[p * 4 + 2];
+    const tryN = q => { if (bgm[q] || dC[q] >= T) return; if (cdist(r, g, b, s[q * 4], s[q * 4 + 1], s[q * 4 + 2]) > stepT) return; bgm[q] = 1; st[sp++] = q; };
+    if (x > 0) tryN(p - 1); if (x < W - 1) tryN(p + 1); if (y > 0) tryN(p - W); if (y < H - 1) tryN(p + W);
+  }
+  if (holes) {
+    const cand = new Uint8Array(N); for (let i = 0; i < N; i++) cand[i] = !bgm[i] && dC[i] < T * 0.55 ? 1 : 0;
+    const A = components(cand, W, H); const minA = N * 0.0008;
+    for (let i = 0; i < N; i++) if (cand[i] && A.sizes[A.lab[i]] > minA) bgm[i] = 1;
+  }
+  const m = new Uint8Array(N); for (let i = 0; i < N; i++) m[i] = bgm[i] ? 0 : 255;
+  cleanIslands(m, W, H);
+  // soft transition: pixels just outside the bg region that are close to bg colour get partial alpha
+  for (let i = 0; i < N; i++) if (m[i] === 255 && dC[i] < T * 1.25) {
+    const x = i % W, y = (i / W) | 0;
+    if ((x > 0 && !m[i - 1]) || (x < W - 1 && !m[i + 1]) || (y > 0 && !m[i - W]) || (y < H - 1 && !m[i + W])) m[i] = clamp((dC[i] - T * .5) / (T * .75) * 255, 0, 255);
+  }
+  if (soft > 0) blurMask(m, W, H, soft, 2);
+  return m;
+}
+
+/* ----- Chroma key ----- */
+function chromaKey(s, m, W, H, hex, tol, soft, spill) {
+  const [kr, kg, kb] = hex2rgb(hex); const t1 = tol * 1.1, t2 = t1 + soft * 1.4 + .01; const N = W * H;
+  const dom = kg > kr && kg > kb ? 1 : kb > kr && kb > kg ? 2 : kr > kg && kr > kb ? 0 : -1;
+  const changed = [];
+  for (let i = 0; i < N; i++) {
+    const q = i * 4; const d = cdist(s[q], s[q + 1], s[q + 2], kr, kg, kb);
+    const a = d <= t1 ? 0 : d >= t2 ? 255 : (d - t1) / (t2 - t1) * 255;
+    if (a < m[i]) m[i] = a;
+  }
+  if (spill && dom >= 0) {
+    // reduce the dominant key channel where it exceeds the other two (edge spill)
+    for (let i = 0; i < N; i++) { if (!m[i]) continue; const q = i * 4; const c = [s[q], s[q + 1], s[q + 2]]; const o1 = c[(dom + 1) % 3], o2 = c[(dom + 2) % 3]; const lim = Math.max(o1, o2); if (c[dom] > lim) { c[dom] = lim; s[q + dom] = lim; changed.push(i); } }
+  }
+  return changed.length;
+}
+
+/* ----- Scribble segmentation (no AI): colour models + geodesic distance ----- */
+function scribbleSeg(s, hint, W, H, border) {
+  const sc = Math.min(1, 720 / Math.max(W, H)); const w = Math.max(8, Math.round(W * sc)), h = Math.max(8, Math.round(H * sc)), n = w * h;
+  // downsample image (box average) and hints
+  const L = new Float32Array(n * 3), cnt = new Float32Array(n), lh = new Uint8Array(n);
+  for (let y = 0; y < H; y++) { const yy = Math.min(h - 1, (y * sc) | 0); for (let x = 0; x < W; x++) { const xx = Math.min(w - 1, (x * sc) | 0), j = yy * w + xx, i = y * W + x; L[j * 3] += s[i * 4]; L[j * 3 + 1] += s[i * 4 + 1]; L[j * 3 + 2] += s[i * 4 + 2]; cnt[j]++; const hv = hint[i]; if (hv && lh[j] !== 1) lh[j] = hv; } }
+  for (let j = 0; j < n; j++) { const c = cnt[j] || 1; L[j * 3] /= c; L[j * 3 + 1] /= c; L[j * 3 + 2] /= c; }
+  if (border) { for (let x = 0; x < w; x++) { if (!lh[x]) lh[x] = 2; if (!lh[(h - 1) * w + x]) lh[(h - 1) * w + x] = 2; } for (let y = 0; y < h; y++) { if (!lh[y * w]) lh[y * w] = 2; if (!lh[y * w + w - 1]) lh[y * w + w - 1] = 2; } }
+  const fgP = [], bgP = [];
+  const fgI = [], bgI = []; for (let j = 0; j < n; j++) { if (lh[j] === 1) fgI.push(j); else if (lh[j] === 2) bgI.push(j); }
+  if (!fgI.length) return { err: 'fg' }; if (!bgI.length) return { err: 'bg' };
+  const samp = (I, P) => { const st = Math.max(1, Math.floor(I.length / 4000)); for (let k = 0; k < I.length; k += st) { const j = I[k]; P.push(L[j * 3], L[j * 3 + 1], L[j * 3 + 2]); } };
+  samp(fgI, fgP); samp(bgI, bgP);
+  const CF = kmeans(new Float32Array(fgP), 6, 8), CB = kmeans(new Float32Array(bgP), 8, 8);
+  const pF = new Float32Array(n);
+  for (let j = 0; j < n; j++) { const r = L[j * 3], g = L[j * 3 + 1], b = L[j * 3 + 2]; const dF = nearest(CF, r, g, b), dB = nearest(CB, r, g, b); pF[j] = (dB + 1) / (dF + dB + 2); }
+  // geodesic distances via raster scans
+  const geo = (lab, prior) => {
+    const D = new Float32Array(n).fill(1e9); for (let j = 0; j < n; j++) if (lh[j] === lab) D[j] = 0;
+    const cost = (a, b, diag) => { const dr = L[a * 3] - L[b * 3], dg = L[a * 3 + 1] - L[b * 3 + 1], db = L[a * 3 + 2] - L[b * 3 + 2]; return (Math.sqrt(dr * dr + dg * dg + db * db) + 1.5 + 40 * prior(b)) * (diag ? 1.414 : 1); };
+    for (let pass = 0; pass < 3; pass++) {
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = y * w + x; let d = D[j];
+        if (x > 0) d = Math.min(d, D[j - 1] + cost(j - 1, j)); if (y > 0) { d = Math.min(d, D[j - w] + cost(j - w, j)); if (x > 0) d = Math.min(d, D[j - w - 1] + cost(j - w - 1, j, 1)); if (x < w - 1) d = Math.min(d, D[j - w + 1] + cost(j - w + 1, j, 1)); } D[j] = d; }
+      for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { const j = y * w + x; let d = D[j];
+        if (x < w - 1) d = Math.min(d, D[j + 1] + cost(j + 1, j)); if (y < h - 1) { d = Math.min(d, D[j + w] + cost(j + w, j)); if (x < w - 1) d = Math.min(d, D[j + w + 1] + cost(j + w + 1, j, 1)); if (x > 0) d = Math.min(d, D[j + w - 1] + cost(j + w - 1, j, 1)); } D[j] = d; }
+    }
+    return D;
+  };
+  const DF = geo(1, j => 1 - pF[j]), DB = geo(2, j => pF[j]);
+  const lo = new Uint8Array(n); for (let j = 0; j < n; j++) lo[j] = lh[j] === 1 ? 255 : lh[j] === 2 ? 0 : (DF[j] < DB[j] ? 255 : 0);
+  // keep only fg components that contain a fg seed; fill bg components without bg seed
+  { const fg = new Uint8Array(n); for (let j = 0; j < n; j++) fg[j] = lo[j] ? 1 : 0; const A = components(fg, w, h); const ok = new Uint8Array(A.sizes.length); for (const j of fgI) if (A.lab[j] >= 0) ok[A.lab[j]] = 1; for (let j = 0; j < n; j++) if (fg[j] && !ok[A.lab[j]]) lo[j] = 0;
+    const bg = new Uint8Array(n); for (let j = 0; j < n; j++) bg[j] = lo[j] ? 0 : 1; const B = components(bg, w, h); const okb = new Uint8Array(B.sizes.length); for (const j of bgI) if (B.lab[j] >= 0) okb[B.lab[j]] = 1; for (let j = 0; j < n; j++) if (bg[j] && !okb[B.lab[j]]) lo[j] = 255; }
+  // upsample with smoothing
+  const lc = mkCanvas(w, h), lx = lc.getContext('2d'); const ld = lx.createImageData(w, h); for (let j = 0; j < n; j++) { ld.data[j * 4 + 3] = lo[j]; } lx.putImageData(ld, 0, 0);
+  const hc = mkCanvas(W, H), hx = hc.getContext('2d', { willReadFrequently: true }); hx.imageSmoothingEnabled = true; hx.imageSmoothingQuality = 'high'; hx.drawImage(lc, 0, 0, W, H);
+  const hd = hx.getImageData(0, 0, W, H).data; const m = new Uint8Array(W * H);
+  // edge band refinement at full res with colour models
+  for (let i = 0; i < W * H; i++) {
+    let a = hd[i * 4 + 3];
+    if (a > 8 && a < 247) { const q = i * 4; const dF = nearest(CF, s[q], s[q + 1], s[q + 2]), dB = nearest(CB, s[q], s[q + 1], s[q + 2]); const p = (dB + 1) / (dF + dB + 2); const v = .5 * a / 255 + .5 * p; a = clamp((v - .35) / .3, 0, 1) * 255; }
+    else a = a >= 247 ? 255 : 0;
+    m[i] = hint[i] === 1 ? 255 : hint[i] === 2 ? 0 : a;
+  }
+  blurMask(m, W, H, 1, 1);
+  return { m };
+}
+
+/* ----- Magic wand ----- */
+function wandRegion(s, W, H, px, py, tol, contig) {
+  const N = W * H, R = new Uint8Array(N), p0 = py * W + px; const r0 = s[p0 * 4], g0 = s[p0 * 4 + 1], b0 = s[p0 * 4 + 2]; const T = tol * 1.1;
+  const ok = i => cdist(r0, g0, b0, s[i * 4], s[i * 4 + 1], s[i * 4 + 2]) <= T;
+  if (!contig) { for (let i = 0; i < N; i++) if (ok(i)) R[i] = 1; return R; }
+  const st = new Int32Array(N); let sp = 0; R[p0] = 1; st[sp++] = p0;
+  while (sp) { const p = st[--sp], x = p % W, y = (p / W) | 0;
+    if (x > 0 && !R[p - 1] && ok(p - 1)) { R[p - 1] = 1; st[sp++] = p - 1; }
+    if (x < W - 1 && !R[p + 1] && ok(p + 1)) { R[p + 1] = 1; st[sp++] = p + 1; }
+    if (y > 0 && !R[p - W] && ok(p - W)) { R[p - W] = 1; st[sp++] = p - W; }
+    if (y < H - 1 && !R[p + W] && ok(p + W)) { R[p + W] = 1; st[sp++] = p + W; } }
+  return R;
+}
+function applyRegion(R, W, H, add, softR = 1) {
+  const f = new Uint8Array(R.length); for (let i = 0; i < R.length; i++) f[i] = R[i] ? 255 : 0;
+  if (softR) blurMask(f, W, H, softR, 1);
+  const m = cur.mask;
+  if (add) { for (let i = 0; i < m.length; i++) if (f[i] > m[i]) m[i] = f[i]; }
+  else { for (let i = 0; i < m.length; i++) { const v = 255 - f[i]; if (v < m[i]) m[i] = v; } }
+}
+
+/* ---------- AI (transformers.js in a module Worker) ---------- */
+const TF_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
+const MODELS = {
+  person: { id: 'Xenova/modnet', name: '인물용 (MODNet)', dt: { webgpu: 'fp32', wasm: 'fp32' }, file: { fp32: 'model.onnx' }, mb: { webgpu: 26, wasm: 26 } },
+  general: { id: 'onnx-community/BiRefNet_lite-ONNX', name: '사물·정밀 (BiRefNet lite)', dt: { webgpu: 'fp16', wasm: 'fp32' }, file: { fp16: 'model_fp16.onnx', fp32: 'model.onnx' }, mb: { webgpu: 115, wasm: 224 } },
+};
+const W_SRC = `
+let tf = null; const pipes = {};
+self.onmessage = async (e) => {
+  const m = e.data;
+  try {
+    if (!tf) { tf = await import(m.url); tf.env.allowLocalModels = false; tf.env.useBrowserCache = true; }
+    const key = m.model + '|' + m.device + '|' + m.dtype;
+    if (!pipes[key]) {
+      pipes[key] = await tf.pipeline('image-segmentation', m.model, { device: m.device, dtype: m.dtype,
+        progress_callback: (p) => { if (p && p.status === 'progress') self.postMessage({ t: 'prog', id: m.id, file: p.file, loaded: p.loaded, total: p.total }); } });
+    }
+    self.postMessage({ t: 'stage', id: m.id, s: 'run' });
+    const img = new tf.RawImage(new Uint8ClampedArray(m.rgba), m.w, m.h, 4);
+    const out = await pipes[key](img);
+    const mk = out[0].mask;
+    let data = mk.data;
+    if (mk.channels && mk.channels !== 1) { const c = mk.channels, d = new Uint8ClampedArray(mk.width * mk.height); for (let i = 0; i < d.length; i++) d[i] = data[i * c]; data = d; }
+    const copy = new Uint8Array(data);
+    self.postMessage({ t: 'done', id: m.id, mask: copy, w: mk.width, h: mk.height }, [copy.buffer]);
+  } catch (err) {
+    self.postMessage({ t: 'err', id: m.id, msg: String((err && err.message) || err) });
+  }
+};`;
+let worker = null, wSeq = 0; const wReq = new Map();
+function getWorker() {
+  if (worker) return worker;
+  worker = new Worker(URL.createObjectURL(new Blob([W_SRC], { type: 'text/javascript' })), { type: 'module' });
+  worker.onmessage = e => { const m = e.data, r = wReq.get(m.id); if (!r) return; if (m.t === 'prog') r.onProg && r.onProg(m); else if (m.t === 'stage') r.onStage && r.onStage(m.s); else if (m.t === 'done') { wReq.delete(m.id); r.res(m); } else if (m.t === 'err') { wReq.delete(m.id); r.rej(new Error(m.msg)); } };
+  worker.onerror = e => { for (const [, r] of wReq) r.rej(new Error(e.message || '워커 오류')); wReq.clear(); worker = null; };
+  return worker;
+}
+function wCall(msg, transfer, cbs = {}) { return new Promise((res, rej) => { const id = ++wSeq; wReq.set(id, { res, rej, ...cbs }); getWorker().postMessage({ ...msg, id }, transfer || []); }); }
+let gpuOk = null;
+async function hasGPU() { if (gpuOk !== null) return gpuOk; try { gpuOk = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { gpuOk = false; } return gpuOk; }
+async function pickDevice() { if (S.device === 'cpu') return 'wasm'; if (S.device === 'gpu') return 'webgpu'; return (await hasGPU()) ? 'webgpu' : 'wasm'; }
+function modelUrl(key, dev) { const M = MODELS[key]; const dt = M.dt[dev]; return `https://huggingface.co/${M.id}/resolve/main/onnx/${M.file[dt]}`; }
+async function modelCached(key, dev) { try { if (!('caches' in self)) return false; const c = await caches.open('transformers-cache'); return !!(await c.match(modelUrl(key, dev))); } catch { return false; } }
+async function clearModels() { try { await caches.delete('transformers-cache'); } catch {} if (worker) { worker.terminate(); worker = null; } toast('내려받은 AI 모델을 지웠어요'); renderModelStat(); }
+const failedDev = {};
+async function runAI(it, s, onStatus) {
+  const key = S.model, M = MODELS[key];
+  let dev = await pickDevice(); if (failedDev[key + dev] && dev === 'webgpu') dev = 'wasm';
+  const files = {};
+  const attempt = async (dev) => {
+    const cp = new Uint8ClampedArray(s);
+    return wCall({ url: TF_URL, model: M.id, device: dev, dtype: M.dt[dev], w: it.W, h: it.H, rgba: cp.buffer }, [cp.buffer], {
+      onProg: p => { files[p.file] = p; let l = 0, t = 0; for (const k in files) { l += files[k].loaded || 0; t += files[k].total || 0; } onStatus && onStatus('dl', t ? l / t : 0, l, t); },
+      onStage: () => onStatus && onStatus('run'),
+    });
+  };
+  let r;
+  try { r = await attempt(dev); }
+  catch (e) {
+    if (dev !== 'webgpu') throw e;
+    failedDev[key + dev] = true; console.warn('WebGPU failed, retrying on CPU', e);
+    onStatus && onStatus('fallback');
+    if (worker) { worker.terminate(); worker = null; }
+    r = await attempt('wasm');
+  }
+  let m = r.mask;
+  if (r.w !== it.W || r.h !== it.H) m = resizeMask(m, r.w, r.h, it.W, it.H);
+  renderModelStat();
+  return m;
+}
+function resizeMask(m, w, h, W, H) {
+  const a = mkCanvas(w, h), ax = a.getContext('2d'); const d = ax.createImageData(w, h); for (let i = 0; i < m.length; i++) d.data[i * 4 + 3] = m[i]; ax.putImageData(d, 0, 0);
+  const b = mkCanvas(W, H), bx = b.getContext('2d', { willReadFrequently: true }); bx.imageSmoothingQuality = 'high'; bx.drawImage(a, 0, 0, W, H);
+  const o = bx.getImageData(0, 0, W, H).data; const r = new Uint8Array(W * H); for (let i = 0; i < r.length; i++) r[i] = o[i * 4 + 3]; return r;
+}
+
+/* ---------- Busy overlay ---------- */
+function showBusy(t, s = '', p = null, cancel = false) {
+  $('#busy').hidden = false; $('#busyT').textContent = t; $('#busyS').textContent = s;
+  const bw = $('#busyBarW'); bw.classList.toggle('ind', p == null); $('#busyBar').style.width = p == null ? '' : (clamp(p, 0, 1) * 100).toFixed(1) + '%';
+  $('#busyCancel').hidden = !cancel;
+}
+function hideBusy() { $('#busy').hidden = true; }
+
+/* ---------- Auto actions ---------- */
+function needCur() { if (!cur) { toast('먼저 사진을 불러와 주세요'); return false; } return true; }
+function aiStatusText(kind, p, l, t) {
+  if (kind === 'dl') return ['AI 모델 내려받는 중 (처음 한 번만)', t ? `${Math.round(p * 100)}% · ${fmtSize(l)} / ${fmtSize(t)}` : '연결하는 중…', t ? p : null];
+  if (kind === 'fallback') return ['GPU가 안 돼서 CPU로 다시 하는 중', '조금 더 걸려요', null];
+  return ['배경을 찾는 중', '기기 안에서 계산하고 있어요. 사진이 크면 잠시 걸려요.', null];
+}
+async function doAI() {
+  if (!needCur()) return;
+  showBusy('AI 준비하는 중', MODELS[S.model].name);
+  try {
+    const m = await runAI(cur, src, (k, p, l, t) => { const [a, b, c] = aiStatusText(k, p, l, t); showBusy(a, b, c); });
+    pushUndo(); cur.mask = m; afterEdit(); toast('배경을 지웠어요. 손질 탭에서 다듬을 수 있어요');
+  } catch (e) { console.error(e); toast(aiErrMsg(e), { err: true, ms: 7000 }); }
+  hideBusy();
+}
+function aiErrMsg(e) {
+  const s = String(e && e.message || e);
+  if (/fetch|network|Failed to load|import|워커/i.test(s)) return 'AI 모델을 내려받지 못했어요. 인터넷 연결을 확인하거나 AI 없는 방법을 써 보세요.';
+  if (/memory|alloc|OOM/i.test(s)) return '기기 메모리가 부족해요. 인물용 모델이나 CPU를 써 보세요.';
+  return 'AI 처리에 실패했어요: ' + s.slice(0, 120);
+}
+async function doSolid() {
+  if (!needCur()) return;
+  showBusy('단색 배경 지우는 중'); await frame();
+  const m = solidBg(src, cur.W, cur.H, S.solidTol, S.solidSoft, S.solidHoles);
+  hideBusy();
+  if (!m) { toast('배경색을 찾지 못했어요', { err: true }); return; }
+  pushUndo(); cur.mask = m; afterEdit();
+  const left = m.reduce((a, v) => a + (v > 127), 0) / m.length;
+  toast(left > .97 ? '지울 배경을 거의 못 찾았어요. 색 범위를 넓혀 보세요' : left < .02 ? '거의 다 지워졌어요. 색 범위를 줄여 보세요' : '배경을 지웠어요');
+}
+async function doSeg() {
+  if (!needCur()) return;
+  if (!cur.hint) { toast('먼저 남길 곳을 초록으로 칠해 주세요'); setTool('keep'); return; }
+  showBusy('나누는 중', '칠한 색과 경계를 따라 나누고 있어요'); await frame();
+  const r = scribbleSeg(src, cur.hint, cur.W, cur.H, S.segBorder);
+  hideBusy();
+  if (r.err === 'fg') { toast('남길 곳을 초록으로 칠해 주세요'); setTool('keep'); return; }
+  if (r.err === 'bg') { toast('지울 곳을 빨강으로 칠해 주세요'); setTool('drop'); return; }
+  pushUndo(); cur.mask = r.m; afterEdit(); toast('나눴어요. 모자란 곳은 더 칠하고 다시 나누세요');
+}
+async function doKey() {
+  if (!needCur()) return;
+  showBusy('색 지우는 중'); await frame();
+  pushUndo();
+  const ch = chromaKey(src, cur.mask, cur.W, cur.H, S.keyColor, S.keyTol, S.keySoft, S.keySpill);
+  if (ch) srcCv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(src), cur.W, cur.H), 0, 0);
+  hideBusy(); afterEdit(); toast('색을 지웠어요');
+}
+async function doAll(kind) {
+  const todo = items.slice(); if (!todo.length) return;
+  busyCancel = false; let n = 0, fail = 0; const keep = cur;
+  for (const it of todo) {
+    if (busyCancel) break;
+    n++; showBusy(`모든 사진 처리 중 ${n}/${todo.length}`, it.name, (n - 1) / todo.length, true);
+    try {
+      const s = it === cur ? src : await getSrc(it);
+      let m;
+      if (kind === 'ai') m = await runAI(it, s, (k, p, l, t) => { const [a, b] = aiStatusText(k, p, l, t); showBusy(`${n}/${todo.length} · ${a}`, k === 'dl' ? b : it.name, (n - 1 + (k === 'dl' ? 0 : .5)) / todo.length, true); });
+      else { await frame(); m = solidBg(s, it.W, it.H, S.solidTol, S.solidSoft, S.solidHoles); }
+      if (!m) { fail++; continue; }
+      if (it === cur) pushUndo();
+      it.mask = m; it.done = true;
+      if (it !== cur) { it.thumb = await cutThumb(s, m, it.W, it.H); persist(it, 0); renderStrip(); }
+      else afterEdit();
+    } catch (e) { console.error(e); fail++; if (kind === 'ai' && n === 1) { toast(aiErrMsg(e), { err: true, ms: 7000 }); break; } }
+  }
+  hideBusy(); renderStrip();
+  if (keep) await select(keep);
+  toast(busyCancel ? '중간에 멈췄어요' : fail ? `${todo.length - fail}장 처리, ${fail}장 실패` : `${todo.length}장 모두 처리했어요`);
+}
+async function cutThumb(s, m, W, H) {
+  const c = mkCanvas(W, H), x = c.getContext('2d'); const d = x.createImageData(W, H); d.data.set(s); for (let i = 0; i < m.length; i++) d.data[i * 4 + 3] = m[i]; x.putImageData(d, 0, 0);
+  const sc = 116 / Math.max(W, H), tw = Math.max(1, Math.round(W * sc)), th = Math.max(1, Math.round(H * sc));
+  const t = mkCanvas(tw, th), tx = t.getContext('2d'); tx.fillStyle = '#fff'; tx.fillRect(0, 0, tw, th); tx.fillStyle = '#E6E1D6';
+  for (let yy = 0; yy < th; yy += 6) for (let xx = (yy / 6 % 2) * 6; xx < tw; xx += 12) tx.fillRect(xx, yy, 6, 6);
+  tx.imageSmoothingQuality = 'high'; tx.drawImage(c, 0, 0, tw, th); return t.toDataURL('image/webp', .8);
+}
+
+/* ---------- Edge / global ops ---------- */
+function edgeOp(k) {
+  if (!needCur()) return;
+  pushUndo(); const m = cur.mask, W = cur.W, H = cur.H;
+  if (k === 'soft') blurMask(m, W, H, Math.max(1, Math.round(Math.max(W, H) / 1500)), 2);
+  else if (k === 'hard') { for (let i = 0; i < m.length; i++) m[i] = clamp((m[i] - 128) * 2.2 + 128, 0, 255); }
+  else if (k === 'shrink') morph(m, W, H, false);
+  else if (k === 'grow') morph(m, W, H, true);
+  else if (k === 'clean') cleanIslands(m, W, H);
+  afterEdit();
+}
+
+/* ---------- View / drawing ---------- */
+let dpr = 1, cwCss = 1, chCss = 1;
+function resizeCanvas() {
+  const r = $('#stage').getBoundingClientRect(); dpr = Math.min(3, window.devicePixelRatio || 1);
+  cwCss = Math.max(1, r.width); chCss = Math.max(1, r.height);
+  cv.width = Math.round(cwCss * dpr); cv.height = Math.round(chCss * dpr); draw();
+}
+function fitView() {
+  if (!cur) return; const pad = 24;
+  const z = Math.min((cwCss - pad * 2) / cur.W, (chCss - pad * 2) / cur.H);
+  view.z = z > 0 ? z : 1; view.x = (cwCss - cur.W * view.z) / 2; view.y = (chCss - cur.H * view.z) / 2; draw();
+}
+function zoomAt(f, sx = cwCss / 2, sy = chCss / 2) {
+  const nz = clamp(view.z * f, .02, 32); const ix = (sx - view.x) / view.z, iy = (sy - view.y) / view.z;
+  view.z = nz; view.x = sx - ix * nz; view.y = sy - iy * nz; draw();
+}
+let checkerPat = null;
+function getChecker() {
+  if (checkerPat) return checkerPat;
+  const c = mkCanvas(16, 16), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 16, 16); x.fillStyle = '#E6E1D6'; x.fillRect(0, 0, 8, 8); x.fillRect(8, 8, 8, 8);
+  checkerPat = cx.createPattern(c, 'repeat'); return checkerPat;
+}
+let rafD = 0;
+function draw() { if (!rafD) rafD = requestAnimationFrame(drawNow); }
+function drawNow() {
+  rafD = 0;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, cwCss, chCss);
+  $('#zoomV').textContent = Math.round(view.z * 100) + '%';
+  if (!cur || tab === 'out') return;
+  const W = cur.W, H = cur.H, x0 = view.x, y0 = view.y, w = W * view.z, h = H * view.z;
+  cx.save(); cx.beginPath(); cx.rect(x0, y0, w, h); cx.clip();
+  const showMaskV = viewMode === 'mask' && !comparing;
+  if (comparing || showMaskV) { /* source drawn below */ }
+  else if (S.viewBg === 'check') { cx.fillStyle = getChecker(); cx.fillRect(x0, y0, w, h); }
+  else { cx.fillStyle = S.viewBg; cx.fillRect(x0, y0, w, h); }
+  cx.restore();
+  cx.save(); cx.translate(x0, y0); cx.scale(view.z, view.z);
+  cx.imageSmoothingEnabled = view.z < 3; cx.imageSmoothingQuality = 'high';
+  if (comparing) cx.drawImage(srcCv, 0, 0);
+  else if (showMaskV) { cx.drawImage(srcCv, 0, 0); cx.drawImage(ovCv, 0, 0); }
+  else cx.drawImage(cutCv, 0, 0);
+  if (cur.hint && (tab === 'auto' || tool === 'keep' || tool === 'drop') && !comparing) { cx.globalAlpha = .75; cx.drawImage(hintCv, 0, 0); cx.globalAlpha = 1; }
+  cx.restore();
+  cx.strokeStyle = 'rgba(28,40,36,.18)'; cx.lineWidth = 1; cx.strokeRect(x0 - .5, y0 - .5, w + 1, h + 1);
+  // lasso path
+  if (lassoPts && lassoPts.length > 1) {
+    cx.save(); cx.beginPath(); lassoPts.forEach((p, i) => { const sx = x0 + p[0] * view.z, sy = y0 + p[1] * view.z; i ? cx.lineTo(sx, sy) : cx.moveTo(sx, sy); });
+    cx.closePath(); cx.fillStyle = S.lasso.mode === 'add' ? 'rgba(46,170,96,.18)' : 'rgba(214,56,52,.18)'; cx.fill();
+    cx.setLineDash([6, 4]); cx.lineWidth = 1.6; cx.strokeStyle = '#1C2824'; cx.stroke(); cx.restore();
+  }
+  // brush cursor
+  if (hover && isPaintTool(tool) && !panning) {
+    const r = S.brush.size / 2; cx.save(); cx.beginPath(); cx.arc(hover.x, hover.y, r, 0, Math.PI * 2);
+    cx.lineWidth = 2.5; cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.stroke(); cx.lineWidth = 1.2;
+    cx.strokeStyle = tool === 'erase' || tool === 'drop' ? '#B5443B' : '#244D3A'; cx.stroke();
+    if (S.brush.hard < 95 && (tool === 'erase' || tool === 'restore')) { cx.beginPath(); cx.arc(hover.x, hover.y, Math.max(1, r * S.brush.hard / 100), 0, Math.PI * 2); cx.setLineDash([3, 3]); cx.lineWidth = 1; cx.stroke(); }
+    cx.restore();
+  }
+}
+
+/* ---------- Pointer interaction ---------- */
+const isPaintTool = t => t === 'erase' || t === 'restore' || t === 'keep' || t === 'drop';
+const ptrs = new Map();
+let stroke = null, panning = null, pinch = null, hover = null, lassoPts = null, spaceDown = false;
+function toImg(e) { const r = cv.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top; return { sx, sy, x: (sx - view.x) / view.z, y: (sy - view.y) / view.z }; }
+function effTool(e) {
+  if (spaceDown || tool === 'hand') return 'hand';
+  if (S.penOnly && e.pointerType === 'touch') return 'hand';
+  return tool;
+}
+cv.addEventListener('pointerdown', e => {
+  if (!cur || tab === 'out') return;
+  cv.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+  const touches = [...ptrs.values()].filter(p => p.type === 'touch');
+  if (touches.length >= 2) {
+    // second finger: cancel stroke, start pinch
+    if (stroke && stroke.type === 'touch') { cancelStroke(); }
+    lassoPts = null; panning = null;
+    const [a, b] = touches; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, z: view.z, vx: view.x, vy: view.y };
+    return;
+  }
+  if (e.button === 1 || e.button === 2) { panning = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; $('#stage').classList.add('panning'); e.preventDefault(); return; }
+  const t = effTool(e), p = toImg(e);
+  if (t === 'hand') { panning = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; $('#stage').classList.add('panning'); return; }
+  if (t === 'pick') { pickColor(p); return; }
+  if (t === 'wand') { doWand(p); return; }
+  if (t === 'lasso') { lassoPts = [[p.x, p.y]]; draw(); return; }
+  if (isPaintTool(t)) startStroke(e, t, p);
+});
+cv.addEventListener('pointermove', e => {
+  if (!cur || tab === 'out') return;
+  const p = toImg(e); hover = (e.pointerType === 'touch' && !ptrs.has(e.pointerId)) ? null : { x: p.sx, y: p.sy };
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+  if (pinch) {
+    const touches = [...ptrs.values()].filter(q => q.type === 'touch'); if (touches.length < 2) return;
+    const [a, b] = touches; const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const r = cv.getBoundingClientRect(); const nz = clamp(pinch.z * d / (pinch.d || 1), .02, 32);
+    const ix = (pinch.cx - r.left - pinch.vx) / pinch.z, iy = (pinch.cy - r.top - pinch.vy) / pinch.z;
+    view.z = nz; view.x = mx - r.left - ix * nz; view.y = my - r.top - iy * nz; draw(); return;
+  }
+  if (panning) { view.x = panning.vx + e.clientX - panning.x; view.y = panning.vy + e.clientY - panning.y; draw(); return; }
+  if (stroke && stroke.pid === e.pointerId) {
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ce of (evs.length ? evs : [e])) { const q = toImg(ce); strokeTo(q.x, q.y); }
+    flushStroke(); draw(); return;
+  }
+  if (lassoPts && ptrs.has(e.pointerId)) { const l = lassoPts[lassoPts.length - 1]; if (Math.hypot(p.x - l[0], p.y - l[1]) * view.z > 3) lassoPts.push([p.x, p.y]); draw(); return; }
+  if (isPaintTool(tool)) draw();
+});
+function endPtr(e) {
+  ptrs.delete(e.pointerId);
+  if (pinch) { if ([...ptrs.values()].filter(q => q.type === 'touch').length < 2) pinch = null; return; }
+  if (panning) { panning = null; $('#stage').classList.remove('panning'); return; }
+  if (stroke && stroke.pid === e.pointerId) { endStroke(); return; }
+  if (lassoPts) { finishLasso(); }
+}
+cv.addEventListener('pointerup', endPtr);
+cv.addEventListener('pointercancel', e => { if (stroke && stroke.pid === e.pointerId) cancelStroke(); ptrs.delete(e.pointerId); pinch = null; panning = null; lassoPts = null; draw(); });
+cv.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') { hover = null; draw(); } });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => {
+  if (!cur || tab === 'out') return; e.preventDefault();
+  const r = cv.getBoundingClientRect();
+  if (e.ctrlKey || e.metaKey || !e.shiftKey && Math.abs(e.deltaX) < 1) zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0018)), e.clientX - r.left, e.clientY - r.top);
+  else { view.x -= e.deltaX; view.y -= e.deltaY; draw(); }
+}, { passive: false });
+
+function startStroke(e, t, p) {
+  const hintMode = t === 'keep' || t === 'drop';
+  if (hintMode && !cur.hint) cur.hint = new Uint8Array(cur.W * cur.H);
+  if (!hintMode) pushUndo();
+  let ref = null;
+  if (!hintMode && S.brush.match) { const xi = clamp(Math.round(p.x), 0, cur.W - 1), yi = clamp(Math.round(p.y), 0, cur.H - 1), q = (yi * cur.W + xi) * 4; ref = [src[q], src[q + 1], src[q + 2]]; }
+  stroke = { pid: e.pointerId, type: e.pointerType, t, hintMode, last: null, ref, dirty: null, hintSnap: hintMode ? cur.hint.slice() : null, t0: performance.now() };
+  strokeTo(p.x, p.y); flushStroke(); draw();
+}
+function strokeTo(x, y) {
+  const r = S.brush.size / 2 / view.z; const st = stroke;
+  if (!st.last) { stamp(x, y, r); st.last = [x, y]; return; }
+  const [lx, ly] = st.last; const d = Math.hypot(x - lx, y - ly); const sp = Math.max(.5, r * .25);
+  if (d < sp) return;
+  const n = Math.ceil(d / sp); for (let i = 1; i <= n; i++) stamp(lx + (x - lx) * i / n, ly + (y - ly) * i / n, r);
+  st.last = [x, y];
+}
+function stamp(cx0, cy0, r) {
+  const st = stroke, W = cur.W, H = cur.H;
+  const x0 = Math.max(0, Math.floor(cx0 - r)), x1 = Math.min(W - 1, Math.ceil(cx0 + r)), y0 = Math.max(0, Math.floor(cy0 - r)), y1 = Math.min(H - 1, Math.ceil(cy0 + r));
+  if (x1 < x0 || y1 < y0) return;
+  const dd = st.dirty || (st.dirty = [x0, y0, x1, y1]); dd[0] = Math.min(dd[0], x0); dd[1] = Math.min(dd[1], y0); dd[2] = Math.max(dd[2], x1); dd[3] = Math.max(dd[3], y1);
+  const r2 = r * r;
+  if (st.hintMode) { const v = st.t === 'keep' ? 1 : 2; const h = cur.hint; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const dx = x - cx0, dy = y - cy0; if (dx * dx + dy * dy <= r2) h[y * W + x] = v; } return; }
+  const inner = r * S.brush.hard / 100, m = cur.mask, er = st.t === 'erase', ref = st.ref, T = S.brush.tol * 1.1;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const dx = x - cx0, dy = y - cy0, d2 = dx * dx + dy * dy; if (d2 > r2) continue;
+    const d = Math.sqrt(d2); let v = d <= inner ? 1 : (r - d) / Math.max(.5, r - inner);
+    const i = y * W + x;
+    if (ref) { const q = i * 4; const cd = cdist(ref[0], ref[1], ref[2], src[q], src[q + 1], src[q + 2]); v *= clamp(1 - (cd - T * .6) / (T * .4 + 1), 0, 1); }
+    if (v <= 0) continue;
+    if (er) m[i] = m[i] * (1 - v); else m[i] = m[i] + (255 - m[i]) * v;
+  }
+}
+function flushStroke() {
+  const st = stroke; if (!st || !st.dirty) return; const [x0, y0, x1, y1] = st.dirty; st.dirty = null;
+  if (st.hintMode) updHintRect(x0, y0, x1 + 1, y1 + 1); else updRect(x0, y0, x1 + 1, y1 + 1);
+}
+function endStroke() {
+  const st = stroke; stroke = null; if (!st) return;
+  if (st.hintMode) { persist(cur); draw(); return; }
+  afterEdit(false);
+}
+function cancelStroke() {
+  const st = stroke; stroke = null; if (!st) return;
+  if (st.hintMode) { cur.hint = st.hintSnap; rebuildHint(); }
+  else if (undoS.length) { cur.mask = undoS.pop(); rebuildAll(); updUndo(); }
+  draw();
+}
+function doWand(p) {
+  const x = Math.round(p.x), y = Math.round(p.y); if (x < 0 || y < 0 || x >= cur.W || y >= cur.H) return;
+  pushUndo(); const R = wandRegion(src, cur.W, cur.H, x, y, S.wand.tol, S.wand.contig);
+  applyRegion(R, cur.W, cur.H, S.wand.mode === 'add', 1); afterEdit();
+}
+function finishLasso() {
+  const pts = lassoPts; lassoPts = null;
+  if (!pts || pts.length < 3) { draw(); return; }
+  let minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9; for (const [x, y] of pts) { minx = Math.min(minx, x); miny = Math.min(miny, y); maxx = Math.max(maxx, x); maxy = Math.max(maxy, y); }
+  const W = cur.W, H = cur.H; const bx0 = clamp(Math.floor(minx), 0, W), by0 = clamp(Math.floor(miny), 0, H), bx1 = clamp(Math.ceil(maxx) + 1, 0, W), by1 = clamp(Math.ceil(maxy) + 1, 0, H);
+  const bw = bx1 - bx0, bh = by1 - by0; if (bw < 1 || bh < 1) { draw(); return; }
+  const c = mkCanvas(bw, bh), x = c.getContext('2d', { willReadFrequently: true });
+  x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px - bx0, py - by0) : x.moveTo(px - bx0, py - by0)); x.closePath(); x.fillStyle = '#000'; x.fill();
+  const d = x.getImageData(0, 0, bw, bh).data; pushUndo(); const m = cur.mask, add = S.lasso.mode === 'add';
+  for (let yy = 0; yy < bh; yy++) for (let xx = 0; xx < bw; xx++) { const a = d[(yy * bw + xx) * 4 + 3]; if (!a) continue; const i = (yy + by0) * W + xx + bx0; if (add) m[i] = Math.max(m[i], a); else m[i] = Math.min(m[i], 255 - a); }
+  afterEdit();
+}
+function pickColor(p) {
+  const x = clamp(Math.round(p.x), 0, cur.W - 1), y = clamp(Math.round(p.y), 0, cur.H - 1), q = (y * cur.W + x) * 4;
+  // average 5×5
+  let r = 0, g = 0, b = 0, n = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= cur.W || yy >= cur.H) continue; const j = (yy * cur.W + xx) * 4; r += src[j]; g += src[j + 1]; b += src[j + 2]; n++; }
+  S.keyColor = rgb2hex(r / n, g / n, b / n); saveS(); renderPanes(); setTool(prevTool === 'pick' ? 'erase' : prevTool);
+  toast(`색을 골랐어요 ${S.keyColor}`); void q;
+}
+
+/* ---------- Tools / tabs ---------- */
+function setTool(t) {
+  if (t !== 'pick' && tool !== 'pick') prevTool = tool;
+  if (t === 'pick') prevTool = tool;
+  tool = t;
+  if (tab === 'out' && t !== 'hand') setTab(t === 'keep' || t === 'drop' || t === 'pick' ? 'auto' : 'fix');
+  const st = $('#stage'); st.classList.toggle('hand', t === 'hand'); st.classList.toggle('paint', isPaintTool(t)); st.classList.toggle('pick', t === 'pick'); st.classList.toggle('wand', t === 'wand'); st.classList.toggle('lasso', t === 'lasso');
+  $$('[data-tool]').forEach(b => { const on = b.dataset.tool === t; if (b.classList.contains('btn')) b.classList.toggle('primary', on), b.classList.toggle('line', !on); else b.setAttribute('aria-pressed', on); });
+  $$('.toolopt').forEach(o => { o.hidden = !(o.dataset.opt === (isPaintTool(t) ? 'brush' : t)); });
+  if (t === 'keep' || t === 'drop') { $('[data-opt="brush"]').hidden = true; }
+  renderApplied(); draw();
+}
+const TAB_T = { auto: ['자동 지우기', '방법을 골라 배경을 한 번에 지워요'], fix: ['손질', '남은 곳을 지우고 잘못 지워진 곳을 되살려요'], out: ['배경·저장', '새 배경을 고르고 파일로 저장해요'] };
+function setTab(t) {
+  tab = t;
+  $$('#tabs .tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  $$('.pane').forEach(p => p.hidden = p.dataset.pane !== t);
+  $('#sideBody').scrollTop = 0;
+  $('#sideT').textContent = TAB_T[t][0]; $('#sideS').textContent = TAB_T[t][1];
+  $('#pvWrap').hidden = t !== 'out' || !cur;
+  $('#wbar').hidden = t === 'out';
+  if (t === 'out') schedulePreview(0);
+  if (t === 'fix' && (tool === 'keep' || tool === 'drop' || tool === 'pick')) setTool('erase');
+  draw(); renderApplied();
+}
+function renderApplied() {
+  const a = $('#applied'); if (!cur) { a.innerHTML = ''; return; }
+  const TN = { erase: '지우개', restore: '복원', wand: '마술봉', lasso: '올가미', hand: '이동', keep: '남길 곳 칠하기', drop: '지울 곳 칠하기', pick: '스포이트: 사진에서 색 누르기' };
+  let h = `<span class="achip">${esc(cur.ow)}×${esc(cur.oh)}${cur.W !== cur.ow ? ` · 작업 ${cur.W}×${cur.H}` : ''}</span>`;
+  if (tab !== 'out') h += `<span class="achip ${tool === 'pick' || tool === 'keep' || tool === 'drop' ? 'warn' : ''}">${TN[tool]}</span>`;
+  a.innerHTML = h;
+}
+function renderStrip() {
+  const s = $('#strip'); s.hidden = !items.length;
+  s.innerHTML = items.map(it => `<div class="thumb checker ${it === cur ? 'on' : ''}" data-id="${it.id}" title="${esc(it.name)}"><img alt="" src="${esc(it.thumb)}" />${it.done ? '<span class="dot"></span>' : ''}<button class="rm" data-rm="${it.id}" title="빼기">${icon('x')}</button></div>`).join('') + `<button class="addth" id="stripAdd" title="사진 더하기">${icon('plus')}</button>`;
+  const many = items.length > 1; $('#aiAllBtn').hidden = !many; $('#solidAllBtn').hidden = !many; $('#zipBtn').hidden = !many;
+  $('#drop').hidden = !!items.length;
+}
+async function removeItem(id) {
+  const i = items.findIndex(x => x.id === id); if (i < 0) return; const it = items[i];
+  items.splice(i, 1); DB.del(id);
+  if (it === cur) { cur = null; src = null; if (items.length) await select(items[Math.min(i, items.length - 1)]); else { renderStrip(); renderApplied(); draw(); setTab(tab); } }
+  else renderStrip();
+}
+
+/* ---------- Side panel rendering ---------- */
+function bindRange(id, get, set, fmt = v => v) {
+  const el = $('#' + id), lab = $('#' + id + 'V');
+  const upd = () => { if (lab) lab.textContent = fmt(+el.value); };
+  el.value = get(); upd();
+  el.addEventListener('input', () => { set(+el.value); upd(); saveS(); });
+}
+const SW = ['#FFFFFF', '#F5F1E8', '#EDEDED', '#1C2824', '#000000', '#244D3A', '#3E6F73', '#8A5A3B', '#D9C8A9', '#E8EFE8', '#4A7BD0', '#C9DCF5', '#F6D9DE', '#F3C94B'];
+async function renderModelStat() {
+  const dev = await pickDevice();
+  $('#devV').textContent = dev === 'webgpu' ? 'GPU' : 'CPU';
+  $('#genMB').textContent = MODELS.general.mb[dev] + 'MB';
+  const ok = await modelCached(S.model, dev);
+  $('#mStat').innerHTML = ok
+    ? `<span class="tagb">기기에 저장됨</span> 인터넷 없이 쓸 수 있어요 <span class="grow"></span><button id="mClr">모델 지우기</button>`
+    : `<span class="tagb gray">처음 한 번 ${MODELS[S.model].mb[dev]}MB 내려받기</span> 와이파이에서 받는 걸 권해요`;
+  const c = $('#mClr'); if (c) c.onclick = async () => { if (await confirmDlg('AI 모델 지우기', '내려받아 둔 AI 모델 파일을 이 브라우저에서 지울까요? 다음에 쓰면 다시 내려받아요.', '지우기', true)) clearModels(); };
+}
+function renderPanes() {
+  $$('#modelCards .mcard').forEach(b => b.setAttribute('aria-pressed', b.dataset.model === S.model));
+  $('#devSel').value = S.device;
+  $('#solidHoles').checked = S.solidHoles; $('#segBorder').checked = S.segBorder; $('#keySpill').checked = S.keySpill;
+  $('#keyColor').value = S.keyColor; $('#keyHex').textContent = S.keyColor; $('#keySw').style.setProperty('--key', S.keyColor); $('#keySw').style.background = S.keyColor;
+  $('#bMatch').checked = S.brush.match; $('#bTolF').hidden = !S.brush.match;
+  $('#wContig').checked = S.wand.contig; $('#penOnly').checked = S.penOnly; $('#defringe').checked = S.defringe;
+  $$('#wandMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.wand.mode));
+  $$('#lassoMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.lasso.mode));
+  $$('#viewBgChips .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.vb === S.viewBg));
+  $$('#viewSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === viewMode));
+  const o = S.out;
+  $$('#bgChips .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.bg === o.bg));
+  $('#bgColorF').hidden = !(o.bg === 'color' || o.bg === 'grad'); $('#c2Row').hidden = o.bg !== 'grad'; $('#c1L').textContent = o.bg === 'grad' ? '위' : '색';
+  $('#bgBlurF').hidden = o.bg !== 'blur'; $('#bgImgF').hidden = o.bg !== 'image'; $('#bgImgN').textContent = bgImage ? '골랐어요' : '아직 안 골랐어요';
+  $('#sw1').innerHTML = SW.map(c => `<button class="sw" style="background:${c}" data-c="${c}" aria-pressed="${c === o.c1}" title="${c}"></button>`).join('');
+  for (const k of ['c1', 'c2', 'oc']) { $('#' + k).value = o[k]; $('#' + k + 'Hex').textContent = o[k]; $('#' + k + 'Sw').style.background = o[k]; }
+  $$('#shSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === o.shadow)); $('#shAmtF').hidden = o.shadow === 'none';
+  $('#olRow').hidden = !o.ol;
+  $$('#fitChips .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.fit === o.fit)); $('#padF').hidden = o.fit === 'orig';
+  $('#maxSel').value = String(o.max);
+  $$('#fmtSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === o.fmt)); $('#qF').hidden = o.fmt === 'png';
+  $('#fmtHint').textContent = o.fmt === 'jpg' && o.bg === 'none' ? 'JPG는 투명을 담을 수 없어서 흰 배경으로 저장돼요.' : o.fmt === 'png' && o.bg === 'none' ? 'PNG는 투명한 배경을 그대로 담아요.' : '';
+  if (cur && document.activeElement !== $('#fname')) $('#fname').value = cur.outName || cur.name + '_배경제거';
+  $('#shareBtn').hidden = !(navigator.canShare && navigator.share);
+}
+
+/* ---------- Compose / export ---------- */
+function bbox(m, W, H, th = 12) {
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) { const o = y * W; for (let x = 0; x < W; x++) if (m[o + x] > th) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; } }
+  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+// chamfer distance from foreground (alpha>127) for outlines
+function distFromFg(m, W, H, maxD) {
+  const D = new Float32Array(W * H); const INF = 1e6;
+  for (let i = 0; i < D.length; i++) D[i] = m[i] > 127 ? 0 : INF;
+  const a = 1, b = 1.4142;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let d = D[i]; if (!d) continue;
+    if (x > 0) d = Math.min(d, D[i - 1] + a); if (y > 0) { d = Math.min(d, D[i - W] + a); if (x > 0) d = Math.min(d, D[i - W - 1] + b); if (x < W - 1) d = Math.min(d, D[i - W + 1] + b); } D[i] = d; }
+  for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const i = y * W + x; let d = D[i]; if (!d) continue;
+    if (x < W - 1) d = Math.min(d, D[i + 1] + a); if (y < H - 1) { d = Math.min(d, D[i + W] + a); if (x < W - 1) d = Math.min(d, D[i + W + 1] + b); if (x > 0) d = Math.min(d, D[i + W - 1] + b); } D[i] = d; }
+  return D;
+}
+function fitRatio(f) { const m = /^(\d+):(\d+)$/.exec(f); return m ? +m[1] / +m[2] : 0; }
+/* s: RGBA (W×H), m: mask (W×H). Returns canvas. maxOut caps the output long side. */
+function compose(s, m, W, H, o, maxOut) {
+  const cut = mkCanvas(W, H), ctx0 = cut.getContext('2d'); const cd = ctx0.createImageData(W, H);
+  cd.data.set(S.defringe ? decontam(s, m, W, H) : s); for (let i = 0; i < m.length; i++) cd.data[i * 4 + 3] = m[i]; ctx0.putImageData(cd, 0, 0);
+  const bb = bbox(m, W, H) || { x: 0, y: 0, w: W, h: H };
+  let fr;
+  if (o.fit === 'orig') fr = { x: 0, y: 0, w: W, h: H };
+  else {
+    const p = Math.max(bb.w, bb.h) * o.pad / 100; let fx = bb.x - p, fy = bb.y - p, fw = bb.w + 2 * p, fh = bb.h + 2 * p;
+    const R = fitRatio(o.fit);
+    if (R) { if (fw / fh < R) { const nw = fh * R; fx -= (nw - fw) / 2; fw = nw; } else { const nh = fw / R; fy -= (nh - fh) / 2; fh = nh; } }
+    fr = { x: fx, y: fy, w: fw, h: fh };
+  }
+  let sc = 1; const lim = [o.max || 0, maxOut || 0].filter(Boolean); if (lim.length) sc = Math.min(1, Math.min(...lim) / Math.max(fr.w, fr.h));
+  if (o.max && !maxOut && Math.max(fr.w, fr.h) < o.max && o.max <= 8192) sc = o.max / Math.max(fr.w, fr.h); // allow upscaling to the chosen size
+  const ow = Math.max(1, Math.round(fr.w * sc)), oh = Math.max(1, Math.round(fr.h * sc));
+  const out = mkCanvas(ow, oh), x = out.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  const T = () => x.setTransform(sc, 0, 0, sc, -fr.x * sc, -fr.y * sc);
+  // background
+  const bg = (o.fmt === 'jpg' && o.bg === 'none') ? 'white' : o.bg;
+  if (bg === 'white') { x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, ow, oh); }
+  else if (bg === 'color') { x.fillStyle = o.c1; x.fillRect(0, 0, ow, oh); }
+  else if (bg === 'grad') { const g = x.createLinearGradient(0, 0, 0, oh); g.addColorStop(0, o.c1); g.addColorStop(1, o.c2); x.fillStyle = g; x.fillRect(0, 0, ow, oh); }
+  else if (bg === 'blur') {
+    const sc2 = mkCanvas(W, H); sc2.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(s), W, H), 0, 0);
+    const br = o.blur / 1000 * Math.max(ow, oh);
+    // cover the frame with the photo (scaled up if the frame is bigger), then blur
+    const cs = Math.max(fr.w / W, fr.h / H, 1); const dw = W * cs, dh = H * cs;
+    const dx = fr.w > W ? fr.x + (fr.w - dw) / 2 : (cs > 1 ? fr.x + (fr.w - dw) / 2 : 0), dy = fr.h > H ? fr.y + (fr.h - dh) / 2 : (cs > 1 ? fr.y + (fr.h - dh) / 2 : 0);
+    T(); x.filter = `blur(${br.toFixed(1)}px)`; const ext = br * 2 / sc;
+    x.drawImage(sc2, dx - ext, dy - ext, dw + ext * 2, dh + ext * 2); x.filter = 'none'; x.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  else if (bg === 'image' && bgImage) { const cs = Math.max(ow / bgImage.width, oh / bgImage.height); const dw = bgImage.width * cs, dh = bgImage.height * cs; x.drawImage(bgImage, (ow - dw) / 2, (oh - dh) / 2, dw, dh); }
+  // subject layer (+ outline)
+  let layer = cut, lx = 0, ly = 0;
+  if (o.ol > 0) {
+    const r = Math.max(1, o.ol * Math.max(bb.w, bb.h) / 400); const P = Math.ceil(r) + 2;
+    const LW = W + 2 * P, LH = H + 2 * P; const pm = new Uint8Array(LW * LH);
+    for (let y = 0; y < H; y++) pm.set(m.subarray(y * W, y * W + W), (y + P) * LW + P);
+    const D = distFromFg(pm, LW, LH, r + 2); const [orr, og, ob] = hex2rgb(o.oc);
+    const lc = mkCanvas(LW, LH), lcx = lc.getContext('2d'); const ld = lcx.createImageData(LW, LH);
+    for (let i = 0; i < D.length; i++) { const a = clamp(r - D[i] + .5, 0, 1); const am = Math.max(a * 255, pm[i]); if (am > 0) { ld.data[i * 4] = orr; ld.data[i * 4 + 1] = og; ld.data[i * 4 + 2] = ob; ld.data[i * 4 + 3] = am; } }
+    lcx.putImageData(ld, 0, 0); lcx.drawImage(cut, P, P); layer = lc; lx = -P; ly = -P;
+  }
+  const big = Math.max(ow, oh);
+  if (o.shadow === 'floor') {
+    T(); const cxm = bb.x + bb.w / 2, cy = bb.y + bb.h, rx = bb.w * .48, ry = Math.max(4, bb.w * .07);
+    x.save(); x.translate(cxm, cy); x.scale(1, ry / rx); const g = x.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, `rgba(0,0,0,${o.shAmt / 100})`); g.addColorStop(.55, `rgba(0,0,0,${o.shAmt / 250})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, Math.PI * 2); x.fill(); x.restore();
+  }
+  T();
+  if (o.shadow === 'soft') { x.shadowColor = `rgba(0,0,0,${o.shAmt / 100})`; x.shadowBlur = big * .025; x.shadowOffsetY = big * .012; }
+  x.drawImage(layer, lx, ly);
+  x.shadowColor = 'transparent'; x.setTransform(1, 0, 0, 1, 0, 0);
+  return out;
+}
+let pvT = 0;
+function schedulePreview(ms = 180) { clearTimeout(pvT); pvT = setTimeout(renderPreview, ms); }
+function renderPreview() {
+  if (tab !== 'out' || !cur || !src) return;
+  const pv = $('#pv'), wrap = $('#pvWrap'); wrap.hidden = false;
+  const c = compose(src, cur.mask, cur.W, cur.H, { ...S.out, max: 0 }, 1400);
+  pv.width = c.width; pv.height = c.height; const x = pv.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.drawImage(c, 0, 0);
+  const g = outGeom(); $('#pvInfo').textContent = `저장 크기 ${g.w}×${g.h} · ${S.out.fmt.toUpperCase()}`;
+}
+function outGeom() {
+  // final pixel size without rendering
+  const W = cur.W, H = cur.H, k = cur.ow / cur.W; const o = S.out; const bb = bbox(cur.mask, W, H) || { x: 0, y: 0, w: W, h: H };
+  let fw = W, fh = H;
+  if (o.fit !== 'orig') { const p = Math.max(bb.w, bb.h) * o.pad / 100; fw = bb.w + 2 * p; fh = bb.h + 2 * p; const R = fitRatio(o.fit); if (R) { if (fw / fh < R) fw = fh * R; else fh = fw / R; } }
+  const useFull = needFull(); fw *= useFull ? k : 1; fh *= useFull ? k : 1;
+  let sc = 1; if (o.max) sc = o.max / Math.max(fw, fh);
+  return { w: Math.round(fw * sc), h: Math.round(fh * sc) };
+}
+function needFull() { if (!cur) return false; const big = Math.max(cur.ow, cur.oh), wk = Math.max(cur.W, cur.H); return big > wk && (S.out.max === 0 || S.out.max > wk); }
+const FULL_CAP = 6144;
+async function exportCanvas(it, s, o) {
+  const big = Math.max(it.ow, it.oh), wk = Math.max(it.W, it.H);
+  if (big > wk && (o.max === 0 || o.max > wk)) {
+    const k = Math.min(1, FULL_CAP / big); const FW = Math.round(it.ow * k), FH = Math.round(it.oh * k);
+    const b = await decodeAt(it.file, FW, FH); const c = mkCanvas(FW, FH), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, FW, FH); b.close && b.close();
+    const fs = x.getImageData(0, 0, FW, FH).data; const fm = resizeMask(it.mask, it.W, it.H, FW, FH);
+    return compose(fs, fm, FW, FH, o);
+  }
+  return compose(s, it.mask, it.W, it.H, o);
+}
+const MIME = { png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg' };
+async function exportBlob(it, s) { const c = await exportCanvas(it, s, S.out); return canvasToBlob(c, MIME[S.out.fmt], S.out.q / 100); }
+function outName(it) { const n = (it === cur ? ($('#fname').value.trim() || it.name + '_배경제거') : it.name + '_배경제거').replace(/[\\/:*?"<>|]/g, '_'); return n + '.' + S.out.fmt; }
+async function doSave() {
+  if (!needCur()) return; showBusy('저장할 파일 만드는 중');
+  try { const b = await exportBlob(cur, src); download(outName(cur), b); toast(`저장했어요 · ${fmtSize(b.size)}`); } catch (e) { console.error(e); toast('저장하지 못했어요. 크기를 줄여 보세요', { err: true }); }
+  hideBusy();
+}
+async function doShare() {
+  if (!needCur()) return; showBusy('공유할 파일 만드는 중');
+  try { const b = await exportBlob(cur, src); hideBusy(); const f = new File([b], outName(cur), { type: b.type }); if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: f.name }); else download(f.name, b); }
+  catch (e) { hideBusy(); if (e && e.name !== 'AbortError') toast('공유하지 못했어요', { err: true }); }
+}
+async function doCopy() {
+  if (!needCur()) return; showBusy('복사하는 중');
+  try { const c = await exportCanvas(cur, src, { ...S.out, fmt: 'png' }); const b = await canvasToBlob(c, 'image/png'); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); toast('PNG로 복사했어요. 다른 앱에 붙여넣으세요'); }
+  catch (e) { toast('이 브라우저에서는 이미지 복사가 안 돼요. 저장을 써 주세요', { err: true }); }
+  hideBusy();
+}
+async function doMask() {
+  if (!needCur()) return;
+  const full = needFull(); let m = cur.mask, W = cur.W, H = cur.H;
+  if (full) { const k = Math.min(1, FULL_CAP / Math.max(cur.ow, cur.oh)); const FW = Math.round(cur.ow * k), FH = Math.round(cur.oh * k); m = resizeMask(m, W, H, FW, FH); W = FW; H = FH; }
+  const c = mkCanvas(W, H), x = c.getContext('2d'); const d = x.createImageData(W, H); for (let i = 0; i < m.length; i++) { d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = m[i]; d.data[i * 4 + 3] = 255; } x.putImageData(d, 0, 0);
+  download(cur.name + '_마스크.png', await canvasToBlob(c)); toast('흑백 마스크를 저장했어요 (흰색 = 남은 곳)');
+}
+async function doZip() {
+  if (!items.length) return; busyCancel = false; const files = []; let n = 0; const used = new Set();
+  for (const it of items) {
+    if (busyCancel) break; n++; showBusy(`ZIP 만드는 중 ${n}/${items.length}`, it.name, (n - 1) / items.length, true);
+    try { const s = it === cur ? src : await getSrc(it); const b = await exportBlob(it, s); let nm = outName(it); let k = 2; while (used.has(nm)) nm = nm.replace(/(\.\w+)$/, `_${k++}$1`); used.add(nm); files.push({ name: nm, data: new Uint8Array(await b.arrayBuffer()) }); } catch (e) { console.error(e); }
+  }
+  hideBusy(); if (!files.length) return;
+  const z = makeZip(files); download(`배경제거_${files.length}장.zip`, z); toast(`${files.length}장을 ZIP으로 저장했어요 · ${fmtSize(z.size)}`);
+}
+/* store-only ZIP writer */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u) { let c = ~0; for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return ~c >>> 0; }
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const d = new Date(); const dt = ((d.getFullYear() - 1980) << 25) | ((d.getMonth() + 1) << 21) | (d.getDate() << 16) | (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint32(10, dt, true); h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, nm, f.data);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint32(12, dt, true); c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    cen.push(c.buffer, nm); off += 30 + nm.length + sz;
+  }
+  const cenSize = cen.reduce((a, b) => a + b.byteLength, 0);
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cenSize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, e.buffer], { type: 'application/zip' });
+}
+
+/* ---------- Sample image (drawn, so it works offline) ---------- */
+async function makeSample() {
+  const W = 1400, H = 1050, c = mkCanvas(W, H), x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#EAE6DF'); g.addColorStop(1, '#D8D3CA'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // table shadow + mug
+  x.fillStyle = 'rgba(0,0,0,.12)'; x.beginPath(); x.ellipse(700, 860, 300, 46, 0, 0, Math.PI * 2); x.fill();
+  const mg = x.createLinearGradient(470, 0, 870, 0); mg.addColorStop(0, '#1F5A43'); mg.addColorStop(.45, '#3C8A68'); mg.addColorStop(1, '#173F30');
+  x.fillStyle = mg; x.beginPath(); x.moveTo(480, 330); x.lineTo(860, 330); x.lineTo(830, 840); x.quadraticCurveTo(670, 880, 510, 840); x.closePath(); x.fill();
+  x.lineWidth = 46; x.strokeStyle = '#2A6E52'; x.beginPath(); x.ellipse(838, 580, 120, 160, 0, -Math.PI / 2, Math.PI / 2); x.stroke();
+  x.fillStyle = '#E9D9BE'; x.beginPath(); x.ellipse(670, 330, 190, 34, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#6B4128'; x.beginPath(); x.ellipse(670, 336, 168, 26, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#F5F1E8'; x.font = '600 64px sans-serif'; x.textAlign = 'center'; x.fillText('OG', 670, 620);
+  const b = await canvasToBlob(c, 'image/jpeg', .92);
+  return new File([b], '예제_머그컵.jpg', { type: 'image/jpeg' });
+}
+
+/* ---------- Wiring ---------- */
+function wire() {
+  hydrateIcons();
+  $('#addBtn').onclick = () => $('#fPick').click(); $('#hPick').onclick = () => $('#fPick').click();
+  $('#fPick').onchange = e => { const f = e.target.files; if (f && f.length) addFiles(f); e.target.value = ''; };
+  $('#hSample').onclick = async () => addFiles([await makeSample()]);
+  $('#hPaste').onclick = async () => {
+    try { const its = await navigator.clipboard.read(); const fs = []; for (const it of its) for (const t of it.types) if (t.startsWith('image/')) { const b = await it.getType(t); fs.push(new File([b], '붙여넣은_사진.' + (t.split('/')[1] || 'png'), { type: t })); break; } if (fs.length) addFiles(fs); else toast('클립보드에 사진이 없어요'); }
+    catch { toast('Ctrl+V로 붙여넣어 주세요'); }
+  };
+  document.addEventListener('paste', e => { const fs = [...(e.clipboardData?.files || [])].filter(isImg); if (fs.length) { e.preventDefault(); addFiles(fs); } });
+  let dragN = 0;
+  document.addEventListener('dragenter', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { dragN++; document.body.classList.add('dragging'); e.preventDefault(); } });
+  document.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
+  document.addEventListener('dragleave', () => { dragN = Math.max(0, dragN - 1); if (!dragN) document.body.classList.remove('dragging'); });
+  document.addEventListener('drop', e => { dragN = 0; document.body.classList.remove('dragging'); const fs = e.dataTransfer?.files; if (fs && fs.length) { e.preventDefault(); addFiles(fs); } });
+  $('#helpBtn').onclick = () => $('#helpDlg').showModal(); $('#helpX').onclick = () => $('#helpDlg').close();
+  $('#clearBtn').onclick = async () => { if (!items.length) return; if (!(await confirmDlg('모두 비우기', `불러온 사진 ${items.length}장과 작업 결과를 이 브라우저에서 지울까요? 원본 사진 파일은 그대로예요.`, '비우기', true))) return; items = []; cur = null; src = null; await DB.clear(); renderStrip(); renderApplied(); setTab('auto'); draw(); };
+  $('#strip').addEventListener('click', e => { const rm = e.target.closest('[data-rm]'); if (rm) { e.stopPropagation(); removeItem(rm.dataset.rm); return; } if (e.target.closest('#stripAdd')) { $('#fPick').click(); return; } const t = e.target.closest('.thumb'); if (t) { const it = items.find(x => x.id === t.dataset.id); if (it && it !== cur) select(it); } });
+  $$('#tabs .tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  $$('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
+  $('#zoomIn').onclick = () => zoomAt(1.25); $('#zoomOut').onclick = () => zoomAt(.8); $('#fitBtn').onclick = fitView;
+  $$('#viewSeg button').forEach(b => b.onclick = () => { viewMode = b.dataset.v; renderPanes(); draw(); });
+  const cmp = $('#cmpBtn');
+  const cmpOn = e => { e.preventDefault(); comparing = true; cmp.classList.add('on'); draw(); }, cmpOff = () => { comparing = false; cmp.classList.remove('on'); draw(); };
+  cmp.addEventListener('pointerdown', cmpOn); cmp.addEventListener('pointerup', cmpOff); cmp.addEventListener('pointerleave', cmpOff); cmp.addEventListener('pointercancel', cmpOff);
+  $('#sideToggle').onclick = () => $('#side').classList.toggle('closed');
+  // auto pane
+  $$('#modelCards .mcard').forEach(b => b.onclick = () => { S.model = b.dataset.model; saveS(); renderPanes(); renderModelStat(); });
+  $('#devSel').onchange = e => { S.device = e.target.value; saveS(); renderModelStat(); };
+  $('#aiBtn').onclick = doAI; $('#aiAllBtn').onclick = () => doAll('ai');
+  bindRange('solidTol', () => S.solidTol, v => S.solidTol = v); bindRange('solidSoft', () => S.solidSoft, v => S.solidSoft = v, v => v ? v + 'px' : '없음');
+  $('#solidHoles').onchange = e => { S.solidHoles = e.target.checked; saveS(); };
+  $('#solidBtn').onclick = doSolid; $('#solidAllBtn').onclick = () => doAll('solid');
+  $('#segBorder').onchange = e => { S.segBorder = e.target.checked; saveS(); };
+  $('#segBtn').onclick = doSeg; $('#hintClr').onclick = () => { if (!cur || !cur.hint) return; cur.hint = null; hintImg = null; hintCv.getContext('2d').clearRect(0, 0, hintCv.width, hintCv.height); draw(); };
+  $('#keyColor').oninput = e => { S.keyColor = e.target.value.toUpperCase(); saveS(); renderPanes(); };
+  bindRange('keyTol', () => S.keyTol, v => S.keyTol = v); bindRange('keySoft', () => S.keySoft, v => S.keySoft = v);
+  $('#keySpill').onchange = e => { S.keySpill = e.target.checked; saveS(); };
+  $('#keyBtn').onclick = doKey;
+  // fix pane
+  bindRange('bSize', () => S.brush.size, v => { S.brush.size = v; draw(); }, v => v + 'px'); bindRange('bHard', () => S.brush.hard, v => S.brush.hard = v, v => v + '%');
+  bindRange('bTol', () => S.brush.tol, v => S.brush.tol = v);
+  $('#bMatch').onchange = e => { S.brush.match = e.target.checked; saveS(); renderPanes(); };
+  bindRange('wTol', () => S.wand.tol, v => S.wand.tol = v); $('#wContig').onchange = e => { S.wand.contig = e.target.checked; saveS(); };
+  $$('#wandMode button').forEach(b => b.onclick = () => { S.wand.mode = b.dataset.m; saveS(); renderPanes(); });
+  $$('#lassoMode button').forEach(b => b.onclick = () => { S.lasso.mode = b.dataset.m; saveS(); renderPanes(); });
+  $('#penOnly').onchange = e => { S.penOnly = e.target.checked; saveS(); };
+  $$('[data-edge]').forEach(b => b.onclick = () => edgeOp(b.dataset.edge));
+  $('#defringe').onchange = e => { S.defringe = e.target.checked; saveS(); if (cur) rebuildAll(); schedulePreview(); };
+  $('#invBtn').onclick = () => { if (!needCur()) return; pushUndo(); const m = cur.mask; for (let i = 0; i < m.length; i++) m[i] = 255 - m[i]; afterEdit(); };
+  $('#allOnBtn').onclick = () => { if (!needCur()) return; pushUndo(); cur.mask.fill(255); afterEdit(); cur.done = false; renderStrip(); };
+  $$('#viewBgChips .chip').forEach(b => b.onclick = () => { S.viewBg = b.dataset.vb; saveS(); renderPanes(); draw(); });
+  // out pane
+  const outSet = (k, v) => { S.out[k] = v; saveS(); renderPanes(); schedulePreview(); };
+  $$('#bgChips .chip').forEach(b => b.onclick = () => { outSet('bg', b.dataset.bg); if (b.dataset.bg === 'image' && !bgImage) $('#fBg').click(); });
+  $('#sw1').addEventListener('click', e => { const b = e.target.closest('.sw'); if (b) outSet('c1', b.dataset.c); });
+  for (const k of ['c1', 'c2', 'oc']) $('#' + k).oninput = e => outSet(k, e.target.value.toUpperCase());
+  bindRange('blurAmt', () => S.out.blur, v => { S.out.blur = v; schedulePreview(); });
+  $('#bgImgBtn').onclick = () => $('#fBg').click();
+  $('#fBg').onchange = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; try { bgImage = await createImageBitmap(f); outSet('bg', 'image'); } catch { toast('배경 사진을 열 수 없어요', { err: true }); } };
+  $$('#shSeg button').forEach(b => b.onclick = () => outSet('shadow', b.dataset.s));
+  bindRange('shAmt', () => S.out.shAmt, v => { S.out.shAmt = v; schedulePreview(); }, v => v + '%');
+  bindRange('ol', () => S.out.ol, v => { S.out.ol = v; $('#olRow').hidden = !v; schedulePreview(); }, v => v ? v : '없음');
+  $$('#fitChips .chip').forEach(b => b.onclick = () => outSet('fit', b.dataset.fit));
+  bindRange('pad', () => S.out.pad, v => { S.out.pad = v; schedulePreview(); }, v => v + '%');
+  $('#maxSel').onchange = e => outSet('max', +e.target.value);
+  $$('#fmtSeg button').forEach(b => b.onclick = () => outSet('fmt', b.dataset.f));
+  bindRange('q', () => S.out.q, v => S.out.q = v, v => v + '%');
+  $('#fname').oninput = e => { if (cur) cur.outName = e.target.value; };
+  $('#saveBtn').onclick = doSave; $('#shareBtn').onclick = doShare; $('#copyBtn').onclick = doCopy; $('#maskBtn').onclick = doMask; $('#zipBtn').onclick = doZip;
+  $('#busyCancel').onclick = () => { busyCancel = true; $('#busyS').textContent = '지금 사진까지만 하고 멈출게요'; };
+  // keyboard
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input, textarea, select') || document.querySelector('dialog[open]')) return;
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+    if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (k === ' ') { if (!spaceDown) { spaceDown = true; $('#stage').classList.add('hand'); } e.preventDefault(); return; }
+    const map = { e: 'erase', r: 'restore', w: 'wand', l: 'lasso', h: 'hand' };
+    if (map[k]) { setTool(map[k]); return; }
+    if (k === '[') { S.brush.size = clamp(Math.round(S.brush.size / 1.2), 4, 240); $('#bSize').value = S.brush.size; $('#bSizeV').textContent = S.brush.size + 'px'; saveS(); draw(); }
+    else if (k === ']') { S.brush.size = clamp(Math.round(S.brush.size * 1.2), 4, 240); $('#bSize').value = S.brush.size; $('#bSizeV').textContent = S.brush.size + 'px'; saveS(); draw(); }
+    else if (k === '0') fitView();
+    else if (k === '+' || k === '=') zoomAt(1.25);
+    else if (k === '-') zoomAt(.8);
+    else if (k === 'm') { viewMode = viewMode === 'cut' ? 'mask' : 'cut'; renderPanes(); draw(); }
+    else if (k === 'o' && !comparing) { comparing = true; draw(); }
+  });
+  document.addEventListener('keyup', e => {
+    if (e.key === ' ') { spaceDown = false; $('#stage').classList.toggle('hand', tool === 'hand'); }
+    if (e.key.toLowerCase() === 'o' && comparing) { comparing = false; draw(); }
+  });
+  new ResizeObserver(() => { const had = cwCss; resizeCanvas(); if (cur && had <= 1) fitView(); }).observe($('#stage'));
+  window.addEventListener('beforeunload', () => { if (cur) DB.put({ id: cur.id, name: cur.name, file: cur.file, ow: cur.ow, oh: cur.oh, W: cur.W, H: cur.H, mask: cur.mask, thumb: cur.thumb, done: cur.done, order: items.indexOf(cur) }); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && cur) persist(cur, 0); });
+}
+
+async function restore() {
+  const rows = (await DB.all()) || [];
+  rows.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  for (const r of rows) { if (!r || !r.file || !r.mask) continue; items.push({ id: r.id, name: r.name, file: r.file, ow: r.ow, oh: r.oh, W: r.W, H: r.H, mask: r.mask instanceof Uint8Array ? r.mask : new Uint8Array(r.mask), hint: null, thumb: r.thumb || '', done: !!r.done }); }
+  renderStrip();
+  if (items.length) { await select(items[0]); toast(`지난번 작업 ${items.length}장을 이어서 열었어요`); }
+}
+
+wire(); renderPanes(); setTool('erase'); setTab('auto'); resizeCanvas(); renderModelStat(); restore();
+</script>
+</body>
+</html>
