@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#F5F1E8" />
+<title>Meetinger · 아웃그리드 회의록</title>
+<meta name="description" content="회의를 준비하고, 진행하고, 회의록으로 남기는 도구. 안건별 타이머, 참석자와 발언 시간, 결정 사항과 할 일, 받아쓰기, 회의록 내보내기까지 이 기기 안에서." />
+<!-- Fonts: outgrid's own files first (fonts/ next to this page), public CDN as a fallback. -->
+<style>
+  @font-face { font-family: "wantedSans"; src: url("fonts/WantedSansVariable.woff2") format("woff2"); font-weight: 100 800; font-style: normal; font-display: swap; }
+  @font-face { font-family: "maruBuri"; src: url("fonts/MaruBuri-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: "maruBuri"; src: url("fonts/MaruBuri-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23244D3A'/%3E%3Ccircle cx='22' cy='24' r='6' fill='none' stroke='%23F5F1E8' stroke-width='3.5'/%3E%3Ccircle cx='42' cy='24' r='6' fill='none' stroke='%23F5F1E8' stroke-width='3.5'/%3E%3Cpath d='M12 46c1-7 5-10 10-10s9 3 10 10M32 46c1-7 5-10 10-10s9 3 10 10' fill='none' stroke='%23D9C8A9' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #F5F1E8;
+    --surface: #FCFAF5;
+    --paper: #FFFDF8;
+    --ink: #1C2824;
+    --ink-2: #33403A;
+    --muted: #5E665F;
+    --faint: #9A9F95;
+    --hair: #E3DCCB;
+    --hover: #F0EADD;
+    --press: #E7DFCD;
+    --dark: #244D3A;
+    --dark-2: #1B3B2C;
+    --river: #3E6F73;
+    --clay: #8A5A3B;
+    --sand: #D9C8A9;
+    --focus: #8A5A3B;
+    --danger: #963F3B;
+    --rec: #B5443B;
+    --mint: #E8EFE8;
+    --shadow: 0 1px 0 rgba(28,40,36,.03), 0 18px 40px -30px rgba(28,40,36,.30);
+    --sans: "wantedSans", "Wanted Sans Variable", "Wanted Sans", -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --serif: "maruBuri", "MaruBuri", "Batang", "Noto Serif KR", serif;
+    --r-sm: 10px;
+    --r-md: 13px;
+    --r-lg: 20px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--sans); word-break: keep-all; background: var(--bg); color: var(--ink);
+    font-size: 14px; letter-spacing: -0.005em; -webkit-font-smoothing: antialiased;
+    min-height: 100dvh; display: flex; flex-direction: column;
+  }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: default; opacity: .35; }
+  input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2.5px solid var(--focus); outline-offset: 3px; }
+  ::selection { background: rgba(36,77,58,.16); }
+  svg.i { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  svg.i.sm { width: 16px; height: 16px; }
+  .muted { color: var(--faint); }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Header ---------- */
+  .top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
+  .top-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px 8px; display: flex; align-items: center; gap: 14px; }
+  .brand { display: flex; align-items: center; gap: 12px; flex: none; text-decoration: none; color: inherit; }
+  .logo { display: block; height: 34px; width: auto; flex: none; }
+  .app-name { font-family: var(--serif); font-weight: 600; font-size: 23px; letter-spacing: -.02em; color: var(--dark); line-height: 1; padding-left: 12px; border-left: 1.5px solid var(--hair); }
+  .app-name small { display: block; font-family: var(--sans); font-size: 11px; font-weight: 500; color: var(--faint); letter-spacing: 0; margin-top: 4px; }
+  .head-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 999px; display: grid; place-items: center; color: var(--ink-2); transition: background .15s, color .15s; flex: none; }
+  .icon-btn:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+
+  /* ---------- Buttons ---------- */
+  .btn { height: 38px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; font-size: 13.5px; background: var(--hover); color: var(--ink-2); white-space: nowrap; transition: background .15s, box-shadow .15s; flex: none; }
+  .btn:hover:not(:disabled) { background: var(--press); }
+  .btn.primary { background: var(--dark); color: var(--surface); box-shadow: 0 8px 18px -10px rgba(36,77,58,.7); }
+  .btn.primary:hover:not(:disabled) { background: var(--dark-2); }
+  .btn.clay { background: var(--clay); color: var(--surface); }
+  .btn.clay:hover:not(:disabled) { background: #74492F; }
+  .btn.ghost { background: none; color: var(--muted); }
+  .btn.ghost:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+  .btn.line { background: var(--surface); box-shadow: inset 0 0 0 1px var(--hair); }
+  .btn.line:hover:not(:disabled) { background: var(--hover); }
+  .btn.sm { height: 32px; padding: 0 12px; font-size: 12.5px; gap: 5px; }
+  .btn.block { width: 100%; }
+  .btn.danger { color: var(--danger); }
+  .btn.rec { background: var(--rec); color: #fff; }
+
+  /* ---------- Tabs ---------- */
+  .tabs-wrap { max-width: 1440px; margin: 0 auto; padding: 4px 24px 10px; display: flex; align-items: center; gap: 12px; }
+  .tabs { display: flex; gap: 2px; padding: 4px; background: var(--press); border-radius: 999px; overflow-x: auto; scrollbar-width: none; flex: none; max-width: 100%; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { height: 34px; padding: 0 15px; border-radius: 999px; font-weight: 600; font-size: 13px; color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: background .15s, color .15s; flex: none; }
+  .tab svg.i { width: 16px; height: 16px; }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { background: var(--dark); color: var(--surface); box-shadow: 0 6px 14px -8px rgba(36,77,58,.6); }
+  .tab .n { font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: rgba(28,40,36,.08); display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+  .tab .n.warn { background: var(--rec); color: #fff; }
+  .tab[aria-selected="true"] .n:not(.warn) { background: rgba(255,255,255,.18); }
+  .applied { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; align-items: center; }
+  .applied::-webkit-scrollbar { display: none; }
+  .achip { height: 28px; padding: 0 11px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--mint); color: var(--dark); white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; flex: none; font-variant-numeric: tabular-nums; }
+  .achip.warn { background: #F3E7DC; color: var(--clay); }
+  .achip.bad { background: #F6E1DC; color: var(--rec); }
+  .achip svg.i { width: 14px; height: 14px; }
+
+  /* ---------- Layout ---------- */
+  main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 24px 24px; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; height: calc(100dvh - 122px); min-height: 520px; }
+  .panel { background: var(--surface); border-radius: var(--r-lg); display: flex; flex-direction: column; min-height: 0; overflow: hidden; box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .wbar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--hair); flex-wrap: wrap; row-gap: 8px; min-height: 59px; }
+  .wbar .count { font-size: 13px; color: var(--muted); margin: 0 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .wbar .count b { color: var(--ink); font-weight: 600; }
+  .grow { flex: 1; }
+  .sep { width: 1px; height: 20px; background: var(--hair); margin: 0 4px; flex: none; }
+  .tool { height: 36px; min-width: 36px; padding: 0 9px; border-radius: var(--r-sm); display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink-2); font-size: 12.5px; font-weight: 600; transition: background .15s, color .15s; flex: none; white-space: nowrap; }
+  .tool:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+  .tool[aria-pressed="true"] { background: var(--dark); color: var(--surface); }
+  .tool.danger:hover:not(:disabled) { color: var(--danger); }
+  .tool.prim { background: var(--dark); color: var(--surface); padding: 0 13px; border-radius: 999px; }
+  .tool.prim:hover:not(:disabled) { background: var(--dark-2); color: var(--surface); }
+  .scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; position: relative; }
+  .wk-nav { display: flex; align-items: center; gap: 2px; }
+  .wk-lbl { font-weight: 700; font-size: 14px; color: var(--ink); padding: 0 8px; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 0; }
+  .wk-lbl small { font-weight: 600; font-size: 11.5px; color: var(--clay); margin-left: 6px; }
+  .search { position: relative; flex: 1 1 180px; max-width: 280px; min-width: 140px; }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); width: 16px; height: 16px; pointer-events: none; }
+  .search .inp { padding-left: 36px; height: 36px; }
+  /* ---------- Generic list rows / cards ---------- */
+  .pad { padding: 14px 18px 20px; }
+  .grp { margin-bottom: 16px; }
+  .grp-h { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--clay); letter-spacing: .04em; margin: 4px 2px 8px; }
+  .grp-h .v { color: var(--faint); font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .grp-h .grow { flex: 1; height: 1px; background: var(--hair); }
+  .grp-h button { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0; padding: 4px 8px; border-radius: 999px; }
+  .grp-h button:hover { background: var(--hover); color: var(--ink); }
+  .rows { border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--hair); overflow: hidden; }
+  .si { display: flex; align-items: center; gap: 10px; padding: 9px 10px 9px 12px; border-bottom: 1px solid var(--hover); cursor: pointer; min-height: 52px; }
+  .si:last-child { border-bottom: 0; }
+  .si:hover { background: var(--paper); }
+  .ck { width: 24px; height: 24px; border-radius: 999px; box-shadow: inset 0 0 0 1.6px var(--sand); display: grid; place-items: center; flex: none; color: transparent; }
+  .ck svg { width: 15px; height: 15px; stroke-width: 2.4; }
+  .si.done .ck { background: var(--dark); box-shadow: none; color: #fff; }
+  .si .tx { flex: 1; min-width: 0; }
+  .si .nm { font-weight: 600; font-size: 14px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .si .q { font-weight: 700; color: var(--dark); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .si .mt { font-size: 11.5px; color: var(--faint); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .si.done .nm { text-decoration: line-through; color: var(--faint); }
+  .si.done .q { color: var(--faint); }
+  .si.dim { cursor: default; }
+  .si.dim .nm { color: var(--muted); }
+  .mini { width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; color: var(--faint); flex: none; }
+  .mini:hover { background: var(--hover); color: var(--ink); }
+  .mini.danger:hover { color: var(--danger); }
+  .mini svg { width: 16px; height: 16px; }
+  .tagb { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--mint); color: var(--dark); white-space: nowrap; }
+  .tagb.warn { background: #F3E7DC; color: var(--clay); }
+  .tagb.bad { background: #F6E1DC; color: var(--rec); }
+  .tagb.gray { background: var(--hover); color: var(--muted); }
+  .addline { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto; gap: 6px; margin-bottom: 14px; }
+  .progress { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 14px; }
+  .progress .bar { flex: 1; }
+  .progress b { color: var(--ink); }
+  .bar { height: 8px; border-radius: 8px; background: var(--press); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--dark); border-radius: 8px; transition: width .2s; }
+  .linkbtn { font-size: 12px; font-weight: 600; color: var(--dark); padding: 6px 10px; border-radius: 999px; background: var(--mint); white-space: nowrap; flex: none; }
+  .linkbtn:hover { background: #DCE7DD; }
+  .empty { padding: 50px 24px; text-align: center; color: var(--faint); font-size: 13px; line-height: 1.7; }
+  .empty b { display: block; font-family: var(--serif); color: var(--dark); font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .empty .btn { margin-top: 14px; }
+  .seg { display: flex; padding: 3px; gap: 2px; background: var(--press); border-radius: 999px; flex-wrap: wrap; }
+  .seg button { flex: 1; height: 30px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 0 10px; white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--dark); box-shadow: 0 2px 6px -3px rgba(28,40,36,.3); }
+  .seg button .n { font-size: 11px; color: var(--faint); margin-left: 3px; font-variant-numeric: tabular-nums; }
+  /* ---------- Side panel ---------- */
+  #side .ph { padding: 16px 20px 12px; border-bottom: 1px solid var(--hair); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #side .ph h2 { margin: 0; font-family: var(--serif); font-size: 19px; font-weight: 600; color: var(--dark); letter-spacing: -.02em; }
+  #side .ph p { margin: 3px 0 0; font-size: 12px; color: var(--faint); }
+  #side .collapse { display: none; }
+  .pbody { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 20px; overscroll-behavior: contain; }
+  .sec { padding: 16px 0; border-bottom: 1px solid var(--hair); }
+  .sec:last-child { border-bottom: 0; }
+  .sec h3 { margin: 0 0 10px; font-size: 12px; font-weight: 700; color: var(--clay); letter-spacing: .04em; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sec h3 .v { color: var(--faint); font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .sec p.hint { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btns.g2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .btns.g2 .btn { width: 100%; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  .field > label, .field > .lbl { font-size: 12px; font-weight: 600; color: var(--ink-2); display: flex; justify-content: space-between; gap: 6px; }
+  .field > label .v, .field > .lbl .v { color: var(--faint); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .inp, select.inp { width: 100%; height: 40px; border: 0; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); border-radius: 999px; padding: 0 14px; font-size: 13.5px; outline: none; transition: box-shadow .15s; min-width: 0; }
+  textarea.inp { height: auto; border-radius: 16px; padding: 10px 14px; line-height: 1.6; resize: vertical; }
+  select.inp { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E665F' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; padding-right: 34px; }
+  .inp:focus { box-shadow: inset 0 0 0 1.5px var(--dark), 0 0 0 4px rgba(36,77,58,.08); }
+  .inp.tc { text-align: center; font-variant-numeric: tabular-nums; padding: 0 6px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .num { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); border-radius: 999px; height: 40px; }
+  .num button { height: 34px; width: 34px; border-radius: 999px; display: grid; place-items: center; color: var(--muted); margin: 3px; }
+  .num button:hover { background: var(--hover); color: var(--ink); }
+  .num input { border: 0; background: none; text-align: center; width: 100%; height: 100%; outline: none; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 0; -moz-appearance: textfield; }
+  .num input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .num svg.i { width: 15px; height: 15px; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; padding: 6px 0; }
+  .switch small { display: block; font-size: 11.5px; font-weight: 500; color: var(--faint); margin-top: 2px; line-height: 1.45; }
+  .switch input { appearance: none; -webkit-appearance: none; width: 40px; height: 24px; border-radius: 999px; background: var(--sand); position: relative; cursor: pointer; transition: background .15s; flex: none; margin: 0; }
+  .switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: #fff; transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .switch input:checked { background: var(--dark); }
+  .switch input:checked::after { transform: translateX(16px); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { height: 32px; padding: 0 12px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); font-size: 12.5px; font-weight: 600; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+  .chip:hover { background: var(--hover); }
+  .chip[aria-pressed="true"] { background: var(--dark); color: var(--surface); box-shadow: none; }
+  .chip small { color: var(--faint); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .chip.warn { background: #FBF3EA; box-shadow: inset 0 0 0 1px #E5C9AE; color: var(--clay); }
+  .chip .x { width: 18px; height: 18px; border-radius: 999px; display: grid; place-items: center; color: var(--faint); margin-right: -6px; }
+  .chip .x:hover { background: var(--press); color: var(--danger); }
+  .chip .x svg { width: 12px; height: 12px; }
+  .note { font-size: 12px; padding: 10px 12px; border-radius: var(--r-md); background: var(--hover); color: var(--muted); line-height: 1.6; margin-top: 10px; }
+  .note.ok { background: #E8F0E9; color: var(--dark); }
+  .note.warn { background: #F3E7DC; color: #6E4429; }
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .kpi { border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--hair); padding: 10px 12px; min-width: 0; cursor: default; text-align: left; }
+  button.kpi { cursor: pointer; }
+  button.kpi:hover { background: var(--paper); }
+  .kpi .k { font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .kpi .v { font-size: 22px; font-weight: 700; letter-spacing: -.03em; margin-top: 3px; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+  .kpi .v small { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 2px; letter-spacing: 0; }
+  .slist { display: flex; flex-direction: column; gap: 6px; }
+  .sitem { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: var(--r-md); background: #fff; box-shadow: inset 0 0 0 1px var(--hair); font-size: 13px; text-align: left; width: 100%; }
+  button.sitem:hover { background: var(--paper); }
+  .sitem .tx { flex: 1; min-width: 0; }
+  .sitem .tx b { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sitem .tx small { display: block; font-size: 11.5px; color: var(--faint); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sitem .r { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12.5px; color: var(--ink-2); }
+  .mbars { display: flex; align-items: flex-end; gap: 6px; height: 90px; margin: 6px 0 4px; }
+  .mbars div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .mbars i { width: 100%; max-width: 34px; background: var(--sand); border-radius: 5px 5px 2px 2px; min-height: 2px; }
+  .mbars div.cur i { background: var(--dark); }
+  /* ---------- Dialogs ---------- */
+  dialog { border: 0; border-radius: 22px; padding: 0; width: min(520px, calc(100vw - 32px)); background: var(--surface); box-shadow: 0 0 0 1px var(--hair), 0 30px 70px -30px rgba(28,40,36,.45); color: var(--ink); }
+  dialog.wide { width: min(640px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(28,40,36,.32); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+  .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 20px 22px 8px; }
+  .dlg-head h2 { margin: 0; font-family: var(--serif); font-size: 20px; font-weight: 600; letter-spacing: -.02em; color: var(--dark); min-width: 0; }
+  .dlg-head h2 small { display: block; font-family: var(--sans); font-size: 12px; font-weight: 500; color: var(--faint); margin-top: 4px; letter-spacing: 0; }
+  .dlg-body { padding: 8px 22px 22px; display: flex; flex-direction: column; gap: 14px; max-height: 76vh; overflow-y: auto; }
+  .dlg-body p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.65; }
+  .dlg-body .sec { padding: 12px 0; }
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  .btn-row .grow { flex: 1; }
+  .help h4 { margin: 4px 0 6px; font-size: 12px; font-weight: 700; color: var(--clay); letter-spacing: .04em; }
+  .help ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); line-height: 1.75; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px; align-items: center; }
+  kbd { font-family: var(--sans); font-size: 11.5px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px var(--hair), 0 1px 0 var(--hair); color: var(--ink-2); white-space: nowrap; }
+  .plist { display: flex; flex-direction: column; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--hair); overflow: hidden; max-height: 42vh; overflow-y: auto; }
+  .prow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--hover); text-align: left; width: 100%; min-height: 50px; }
+  .prow:last-child { border-bottom: 0; }
+  .prow:hover { background: var(--paper); }
+  .prow .tx { flex: 1; min-width: 0; }
+  .prow .tx b { font-weight: 600; font-size: 14px; }
+  .prow .tx small { display: block; font-size: 11.5px; color: var(--faint); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prow .add { width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; background: var(--mint); color: var(--dark); flex: none; }
+  .prow.in .add { background: var(--dark); color: #fff; }
+  .cur-dishes { display: flex; flex-wrap: wrap; gap: 6px; min-height: 32px; align-items: center; }
+  .cur-dishes .empty-t { font-size: 12.5px; color: var(--faint); }
+  .ings { list-style: none; margin: 0; padding: 0; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--hair); overflow: hidden; }
+  .ings li { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--hover); font-size: 13.5px; }
+  .ings li:last-child { border-bottom: 0; }
+  .ings li .nm { flex: 1; font-weight: 600; }
+  .ings li .q { font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .ings li .st { width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center; flex: none; }
+  .ings li .st svg { width: 13px; height: 13px; stroke-width: 2.4; }
+  .ings li.have .st { background: var(--dark); color: #fff; }
+  .ings li.miss .st { box-shadow: inset 0 0 0 1.6px var(--sand); }
+  .ings li.pan .st { background: var(--hover); color: var(--faint); }
+  .steps { margin: 0; padding-left: 22px; font-size: 13.5px; line-height: 1.75; color: var(--ink-2); }
+  .steps li { padding-left: 4px; margin-bottom: 4px; }
+  .rmeta { display: flex; gap: 6px; flex-wrap: wrap; }
+  .inline-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
+  .checks { display: flex; flex-direction: column; gap: 2px; }
+  .checks label { display: flex; align-items: center; gap: 10px; padding: 7px 4px; font-size: 13.5px; cursor: pointer; border-radius: 10px; }
+  .checks label:hover { background: var(--hover); }
+  .checks input { width: 18px; height: 18px; accent-color: var(--dark); }
+  .checks small { color: var(--faint); margin-left: auto; font-size: 12px; }
+  /* ---------- Toast ---------- */
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--dark); color: var(--surface); padding: 11px 18px; border-radius: 999px; box-shadow: 0 14px 30px -14px rgba(28,40,36,.55); font-size: 13px; font-weight: 600; z-index: 200; display: none; align-items: center; gap: 14px; max-width: calc(100vw - 32px); }
+  #toast.show { display: flex; }
+  #toast.err { background: var(--danger); }
+  #toast button { color: var(--sand); font-weight: 600; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+
+  .foot { max-width: 1440px; margin: 0 auto; padding: 0 24px 16px; font-size: 11.5px; color: var(--faint); display: flex; gap: 6px; align-items: center; }
+  .foot svg { width: 13px; height: 13px; }
+  #printArea { display: none; }
+  /* ---------- Meetinger ---------- */
+  @media (min-width: 1000px) { main { grid-template-rows: minmax(0, 1fr); flex: none; } }
+  #toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  #work .view { overflow: hidden; }
+  .titlebox { flex: 1 1 220px; min-width: 120px; }
+  .titlebox input { width: 100%; border: 0; background: none; outline: none; font-family: var(--serif); font-weight: 600; font-size: 19px; color: var(--dark); letter-spacing: -.02em; padding: 6px 8px; border-radius: 10px; }
+  .titlebox input:focus { background: #fff; box-shadow: inset 0 0 0 1px var(--hair); }
+  .titlebox input::placeholder { color: var(--faint); }
+  .stchip { height: 26px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; background: var(--hover); color: var(--muted); flex: none; }
+  .stchip.live { background: #F6E1DC; color: var(--rec); }
+  .stchip.live::before { content: ''; width: 7px; height: 7px; border-radius: 9px; background: var(--rec); animation: blink 1.1s infinite; }
+  .stchip.done { background: var(--mint); color: var(--dark); }
+  @keyframes blink { 50% { opacity: .25; } }
+  .inner { max-width: 980px; margin: 0 auto; width: 100%; }
+  .h1 { font-family: var(--serif); font-size: 22px; color: var(--dark); font-weight: 600; margin: 4px 0 4px; letter-spacing: -.02em; }
+  .lead { color: var(--muted); font-size: 13px; margin: 0 0 14px; line-height: 1.65; }
+  .meta-grid { display: grid; grid-template-columns: 150px 100px 100px minmax(0, 1fr) 130px; gap: 8px; margin-bottom: 18px; }
+  .meta-grid .field { margin: 0; }
+  .meta-grid label { font-size: 11.5px !important; color: var(--muted) !important; }
+  .inp.sm { height: 34px; font-size: 13px; padding: 0 12px; }
+  textarea.inp.sm { height: auto; }
+  input[type="date"].inp, input[type="time"].inp { padding: 0 10px; min-width: 0; }
+  /* attendees */
+  .people { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pchip { height: 34px; padding: 0 6px 0 4px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .pchip .av { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; color: #fff; background: var(--dark); flex: none; }
+  .pchip .st { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--mint); color: var(--dark); }
+  .pchip.late .st { background: #F3E7DC; color: var(--clay); }
+  .pchip.absent { color: var(--faint); }
+  .pchip.absent .av { background: var(--sand) !important; }
+  .pchip.absent .st { background: var(--hover); color: var(--faint); }
+  .pchip .rl { font-size: 11px; color: var(--faint); font-weight: 500; }
+  .pchip .x { width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; color: var(--faint); }
+  .pchip .x:hover { background: var(--press); color: var(--danger); }
+  .pchip .x svg { width: 12px; height: 12px; }
+  .padd { display: inline-flex; gap: 4px; align-items: center; }
+  .padd input { width: 130px; }
+  /* agenda */
+  .ag { border-bottom: 1px solid var(--hover); }
+  .ag:last-child { border-bottom: 0; }
+  .ag-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) 110px 74px 92px 32px; gap: 8px; align-items: center; padding: 8px 10px; }
+  .ag-no { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--hover); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ag.done .ag-no { background: var(--dark); color: #fff; }
+  .ag.cur { background: #F7FAF6; }
+  .ag.cur .ag-no { background: var(--rec); color: #fff; }
+  .ag-row .t { border: 0; background: none; outline: none; font-weight: 600; font-size: 14px; padding: 6px 6px; border-radius: 8px; width: 100%; min-width: 0; }
+  .ag-row .t:focus, .ag-row .o:focus, .ag-row .m:focus { background: #fff; box-shadow: inset 0 0 0 1px var(--hair); }
+  .ag.done .ag-row .t { color: var(--muted); }
+  .ag-row .o, .ag-row .m { border: 0; background: var(--bg); outline: none; font-size: 12.5px; height: 30px; padding: 0 10px; border-radius: 999px; width: 100%; min-width: 0; }
+  .ag-row .m { text-align: center; font-variant-numeric: tabular-nums; }
+  .ag-time { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; white-space: nowrap; }
+  .ag-time b { color: var(--ink); font-weight: 700; }
+  .ag-time.over b { color: var(--rec); }
+  .ag-bar { height: 3px; margin: 0 10px 0 48px; border-radius: 3px; background: var(--hover); overflow: hidden; }
+  .ag-bar i { display: block; height: 100%; background: var(--dark); }
+  .ag-bar.over i { background: var(--rec); }
+  .ag-body { padding: 4px 10px 12px 48px; display: flex; flex-direction: column; gap: 8px; }
+  .ag-body textarea { min-height: 64px; font-size: 13.5px; }
+  .ag-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .ag-mini { display: flex; flex-direction: column; gap: 4px; }
+  .ag-mini .li { font-size: 12.5px; color: var(--ink-2); display: flex; gap: 6px; align-items: baseline; }
+  .ag-mini .li .tagb { flex: none; }
+  /* decisions & actions */
+  .di { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px 9px 12px; border-bottom: 1px solid var(--hover); min-height: 48px; }
+  .di:last-child { border-bottom: 0; }
+  .di .no { font-size: 12px; font-weight: 700; color: var(--clay); padding-top: 7px; min-width: 18px; font-variant-numeric: tabular-nums; }
+  .di .tx { flex: 1; min-width: 0; }
+  .di .tx textarea, .di .tx input.e { width: 100%; border: 0; background: none; outline: none; font-size: 14px; line-height: 1.55; padding: 5px 6px; border-radius: 8px; resize: none; overflow: hidden; display: block; }
+  .di .tx textarea:focus, .di .tx input.e:focus { background: #fff; box-shadow: inset 0 0 0 1px var(--hair); }
+  .di .sub { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 2px 6px 0; }
+  .di .ck { margin-top: 4px; }
+  .di.done .tx textarea { text-decoration: line-through; color: var(--faint); }
+  .di.done .ck { background: var(--dark); box-shadow: none; color: #fff; }
+  .owner-sel { height: 28px; border: 0; border-radius: 999px; background: var(--mint); color: var(--dark); font-weight: 700; font-size: 11.5px; padding: 0 10px; appearance: none; -webkit-appearance: none; max-width: 140px; }
+  .owner-sel.none { background: var(--hover); color: var(--muted); }
+  .due-in { height: 28px; border: 0; border-radius: 999px; background: var(--hover); color: var(--ink-2); font-weight: 600; font-size: 11.5px; padding: 0 8px; max-width: 140px; }
+  .due-in.over { background: #F6E1DC; color: var(--rec); }
+  .due-in.soon { background: #F3E7DC; color: var(--clay); }
+  .src { font-size: 11px; color: var(--faint); }
+  /* transcript */
+  .tr { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-bottom: 1px solid var(--hover); font-size: 13.5px; line-height: 1.55; }
+  .tr:last-child { border-bottom: 0; }
+  .tr .tm { font-size: 11px; font-weight: 700; color: var(--clay); flex: none; padding-top: 3px; font-variant-numeric: tabular-nums; width: 40px; }
+  .tr .who { font-size: 11.5px; font-weight: 700; color: var(--dark); flex: none; padding-top: 2px; max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tr .t { flex: 1; min-width: 0; word-break: break-word; }
+  .tr .acts { display: flex; gap: 2px; flex: none; opacity: .55; }
+  .tr:hover .acts { opacity: 1; }
+  .tr .acts button { font-size: 11px; font-weight: 700; padding: 4px 7px; border-radius: 999px; color: var(--dark); background: var(--mint); }
+  .tr .acts button.m2 { background: var(--hover); color: var(--muted); }
+  /* capture bar */
+  .cap { border-top: 1px solid var(--hair); background: var(--surface); flex: none; padding: 10px 14px 12px; }
+  .cap-in { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 8px; }
+  .cap .seg { flex: none; }
+  .cap .seg button { flex: none; padding: 0 11px; }
+  .cap-input { flex: 1; min-width: 0; position: relative; }
+  .cap-input input { width: 100%; height: 44px; border: 0; background: #fff; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--hair); padding: 0 16px; font-size: 14px; outline: none; }
+  .cap-input input:focus { box-shadow: inset 0 0 0 1.5px var(--dark), 0 0 0 4px rgba(36,77,58,.08); }
+  .cap .interim { font-size: 12px; color: var(--muted); max-width: 980px; margin: 0 auto 6px; min-height: 0; display: flex; gap: 8px; align-items: center; }
+  .cap .interim:empty { display: none; }
+  .cap .interim .dot-live { width: 7px; height: 7px; border-radius: 9px; background: var(--rec); animation: blink 1.1s infinite; flex: none; }
+  .mic { width: 46px; height: 46px; border-radius: 999px; background: var(--hover); color: var(--ink-2); display: grid; place-items: center; flex: none; position: relative; }
+  .mic:hover { background: var(--press); }
+  .mic.on { background: var(--rec); color: #fff; box-shadow: 0 8px 18px -10px rgba(181,68,59,.8); }
+  .mic.on::before { content: ''; position: absolute; inset: 0; border-radius: inherit; animation: ring 1.6s infinite; }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(181,68,59,.45); } 100% { box-shadow: 0 0 0 14px rgba(181,68,59,0); } }
+  .sendb { width: 44px; height: 44px; border-radius: 999px; background: var(--dark); color: #fff; display: grid; place-items: center; flex: none; }
+  .sendb:hover { background: var(--dark-2); }
+  /* side: live */
+  .clock { text-align: center; padding: 6px 0 2px; }
+  .clock .lbl { font-size: 12px; font-weight: 700; color: var(--clay); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .clock .big { font-size: 52px; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1.1; margin: 4px 0 2px; }
+  .clock .big.over { color: var(--rec); }
+  .clock .sub { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .clock .bar { margin: 10px 0 0; }
+  .clock .bar.over i { background: var(--rec); }
+  .ctl { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; margin-top: 14px; }
+  .ctl .btn { height: 46px; font-size: 14.5px; }
+  .ctl .icon-btn { width: 44px; height: 46px; background: var(--hover); }
+  .tot { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-top: 12px; font-variant-numeric: tabular-nums; gap: 8px; flex-wrap: wrap; }
+  .tot b { color: var(--ink); }
+  .spk { display: flex; flex-direction: column; gap: 6px; }
+  .spk button { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 10px 6px 6px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); text-align: left; position: relative; overflow: hidden; }
+  .spk button:hover { background: var(--paper); }
+  .spk button.on { box-shadow: inset 0 0 0 1.5px var(--rec); }
+  .spk .av { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; color: #fff; background: var(--dark); position: relative; z-index: 1; }
+  .spk .nm { font-size: 13px; font-weight: 600; position: relative; z-index: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .spk .v { font-size: 12px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; position: relative; z-index: 1; }
+  .spk .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--mint); z-index: 0; transition: width .3s; }
+  .spk button.on .fill { background: #F6E1DC; }
+  /* minutes doc */
+  .doc { background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px var(--hair); padding: 34px 40px 40px; font-size: 14px; line-height: 1.75; color: var(--ink); }
+  .doc h1 { font-family: var(--serif); font-size: 26px; color: var(--dark); margin: 0 0 6px; letter-spacing: -.02em; font-weight: 600; }
+  .doc h2 { font-family: var(--serif); font-size: 17px; color: var(--dark); margin: 24px 0 8px; font-weight: 600; padding-bottom: 6px; border-bottom: 1px solid var(--hair); }
+  .doc h3 { font-size: 14.5px; margin: 14px 0 4px; }
+  .doc table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .doc th, .doc td { border-bottom: 1px solid var(--hover); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .doc th { font-size: 12px; color: var(--muted); font-weight: 700; background: var(--paper); }
+  .doc .meta td:first-child { width: 90px; color: var(--muted); font-weight: 600; }
+  .doc ul, .doc ol { margin: 4px 0; padding-left: 22px; }
+  .doc .memo { white-space: pre-wrap; color: var(--ink-2); margin: 2px 0 6px; }
+  .doc .dim { color: var(--faint); }
+  .doc .chk { color: var(--dark); font-weight: 700; }
+  /* lists */
+  .mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .mcard { text-align: left; background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px var(--hair); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 6px; min-height: 140px; position: relative; }
+  .mcard:hover { background: var(--paper); }
+  .mcard.cur { box-shadow: 0 0 0 1.5px var(--dark); }
+  .mcard .d { font-size: 11.5px; font-weight: 700; color: var(--clay); font-variant-numeric: tabular-nums; display: flex; gap: 6px; align-items: center; }
+  .mcard h4 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 16px; color: var(--dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 26px; }
+  .mcard p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.55; flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .mcard .meta { display: flex; gap: 5px; flex-wrap: wrap; }
+  .mcard .star { position: absolute; right: 8px; top: 8px; }
+  .mcard .star.on { color: var(--clay); }
+  .mcard .star.on svg { fill: var(--clay); }
+  .tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+  .tpl { text-align: left; padding: 12px 14px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); display: flex; flex-direction: column; gap: 3px; }
+  .tpl:hover { background: var(--paper); }
+  .tpl b { font-size: 14px; color: var(--dark); }
+  .tpl small { font-size: 11.5px; color: var(--faint); line-height: 1.5; }
+  .ai-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--hover); min-height: 52px; }
+  .ai-row:last-child { border-bottom: 0; }
+  .ai-row .tx b { font-weight: 600; font-size: 14px; display: block; word-break: break-word; }
+  .ai-row .tx small { display: block; font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+  .ai-row .tx small a { color: var(--dark); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .ai-row.done .tx b { text-decoration: line-through; color: var(--faint); }
+  .ai-row.done .ck { background: var(--dark); box-shadow: none; color: #fff; }
+  .ai-row .r { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .filters select { width: auto; height: 36px; font-size: 12.5px; padding-right: 30px; }
+  .bars2 { display: flex; flex-direction: column; gap: 6px; }
+  .bars2 .r { display: grid; grid-template-columns: 70px 1fr 44px; gap: 8px; align-items: center; font-size: 12px; }
+  .bars2 .r span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-weight: 600; }
+  .bars2 .r span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  body.present .top, body.present .foot, body.present #work { display: none !important; }
+  body.present main { grid-template-columns: minmax(0, 1fr); height: 100dvh; padding: 0; max-width: none; display: grid; }
+  body.present #side { border-radius: 0; }
+  body.present #side .pbody { max-width: 720px; margin: 0 auto; width: 100%; padding-top: 30px; }
+  body.present .clock .big { font-size: min(26vw, 180px); }
+  body.present .clock .lbl { font-size: 22px; }
+  body.present .clock .sub { font-size: 16px; }
+  body.present .ctl .btn { height: 60px; font-size: 18px; }
+  body.present .ctl .icon-btn { height: 60px; width: 60px; }
+  body.present .ctl { grid-template-columns: 60px 1fr 60px; }
+  body.present #side .ph .pclose { display: inline-flex; }
+  .pclose { display: none; }
+  .morebtn { display: none; }
+  @media (max-width: 999px) { .morebtn { display: inline-flex; } }
+  body.present #presentBtn, body.present .morebtn { display: none !important; }
+  body.present #side .sec.extra { display: block !important; }
+
+  @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr) 320px; } .meta-grid { grid-template-columns: 1fr 1fr 1fr; } .meta-grid .wide { grid-column: span 2; } }
+  @media (max-width: 999px) {
+    main { display: flex; flex-direction: column; height: auto; min-height: 0; padding: 0 12px 16px; }
+    #side { order: -1; }
+    #side:not(.more) .sec.extra { display: none; }
+    .spk { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+    .clock .big { font-size: 44px; }
+    #spkHint { display: none; }
+    #side .collapse { display: grid; }
+    #side.closed .pbody { display: none; }
+    #side.closed .ph { border-bottom: 0; }
+    .pbody { overflow: visible; }
+    .tabs-wrap { padding: 2px 12px 10px; }
+    .top-inner { padding: 12px 12px 6px; gap: 8px; }
+    .foot { padding: 0 12px 12px; }
+    .pad { padding: 12px; }
+    #work { height: calc(100dvh - 130px); min-height: 520px; }
+    body.present main { display: grid; padding: 0; }
+  }
+  @media (max-width: 760px) {
+    .logo { height: 27px; }
+    .app-name { font-size: 19px; padding-left: 10px; }
+    .app-name small { display: none; }
+    .tool .t { display: none; }
+    .tabs-wrap { flex-direction: column; align-items: stretch; gap: 8px; }
+    .brand { min-width: 0; overflow: hidden; }
+    .head-actions { gap: 0; }
+    .icon-btn { width: 34px; height: 34px; }
+    .meta-grid { grid-template-columns: 1fr 1fr; }
+    .ag-row { grid-template-columns: 28px minmax(0, 1fr) 60px 32px; }
+    .ag-row .o, .ag-time { display: none; }
+    .ag-body, .ag-bar { padding-left: 10px; margin-left: 10px; }
+    .cap .seg button { padding: 0 8px; font-size: 12px; }
+    .doc { padding: 20px 18px; }
+    .tr .who { display: none; }
+  }
+  @media (max-width: 430px) {
+    .logo { height: 23px; }
+    .app-name { font-size: 17px; padding-left: 8px; }
+    .cap-in { flex-wrap: wrap; }
+    .cap .seg { width: 100%; }
+    .cap .seg button { flex: 1; }
+  }
+  @media print {
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block !important; }
+    #printArea .doc { box-shadow: none; padding: 0; font-size: 10.5pt; }
+    body { background: #fff; display: block; }
+    @page { size: A4; margin: 16mm; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="./" aria-label="Meetinger">
+      <img class="logo" alt="OUTGRID" src="data:image/png;base64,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" />
+      <span class="app-name">Meetinger<small>준비하고, 진행하고, 남기는 회의</small></span>
+    </a>
+    <div class="head-actions">
+      <button class="icon-btn" id="newBtn" title="새 회의"><i data-icon="plus"></i></button>
+      <button class="icon-btn" id="helpBtn" title="도움말"><i data-icon="help"></i></button>
+      <button class="icon-btn" id="setBtn" title="설정·백업"><i data-icon="gear"></i></button>
+    </div>
+  </div>
+  <div class="tabs-wrap">
+    <nav class="tabs" id="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="meet" aria-selected="true"><i data-icon="users"></i>회의</button>
+      <button class="tab" role="tab" data-tab="minutes"><i data-icon="doc"></i>회의록</button>
+      <button class="tab" role="tab" data-tab="list"><i data-icon="list"></i>목록<span class="n" id="nMeet">0</span></button>
+      <button class="tab" role="tab" data-tab="todo"><i data-icon="check"></i>할 일<span class="n" id="nTodo">0</span></button>
+    </nav>
+    <div class="applied" id="applied"></div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="work">
+    <!-- Meeting -->
+    <div class="view" id="vMeet">
+      <div class="wbar">
+        <div class="titlebox"><input id="mTitle" placeholder="회의 제목" maxlength="80" /></div>
+        <span class="stchip" id="mState">준비</span>
+        <span class="sep"></span>
+        <button class="tool" id="tplBtn" title="안건 틀 넣기"><i data-icon="layers"></i><span class="t">틀</span></button>
+        <button class="tool" id="nextMtgBtn" title="이어서 다음 회의 만들기"><i data-icon="repeat"></i><span class="t">다음 회의</span></button>
+        <button class="tool" id="expBtn" title="회의록 내보내기"><i data-icon="download"></i><span class="t">내보내기</span></button>
+        <button class="tool danger" id="delBtn" title="이 회의 지우기"><i data-icon="trash"></i></button>
+      </div>
+      <div class="scroll" id="meetScroll"><div class="pad"><div class="inner" id="meetBody">
+        <div class="meta-grid">
+          <div class="field"><label for="mDate">날짜</label><input class="inp sm" type="date" id="mDate" /></div>
+          <div class="field"><label for="mStart">시작</label><input class="inp sm" type="time" id="mStart" /></div>
+          <div class="field"><label for="mEnd">끝</label><input class="inp sm" type="time" id="mEnd" /></div>
+          <div class="field wide"><label for="mPlace">장소 · 링크</label><input class="inp sm" id="mPlace" placeholder="예: 3층 회의실, 화상 회의 주소" /></div>
+          <div class="field"><label for="mKind">종류</label><select class="inp sm" id="mKind"></select></div>
+        </div>
+        <div class="field" style="margin-bottom:18px"><label for="mGoal">회의 목적</label><input class="inp sm" id="mGoal" placeholder="이 회의가 끝나면 무엇이 정해져 있어야 하나요?" /></div>
+
+        <div class="grp">
+          <div class="grp-h">참석자<span class="v" id="pCount"></span><span class="grow"></span><button id="pAllBtn">모두 참석</button></div>
+          <div class="people" id="people"></div>
+          <div class="row2" style="margin-top:10px; grid-template-columns: 1fr 1fr">
+            <div class="field"><label for="mHost">진행</label><select class="inp sm" id="mHost"></select></div>
+            <div class="field"><label for="mScribe">기록</label><select class="inp sm" id="mScribe"></select></div>
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">안건<span class="v" id="agSum"></span><span class="grow"></span><button id="agAddBtn">+ 안건</button></div>
+          <div class="rows" id="agenda"></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">결정 사항<span class="v" id="dCount"></span><span class="grow"></span><button id="dAddBtn">+ 결정</button></div>
+          <div class="rows" id="decisions"></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">할 일<span class="v" id="aCount"></span><span class="grow"></span><button id="aAddBtn">+ 할 일</button></div>
+          <div class="rows" id="actions"></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">자유 메모<span class="grow"></span></div>
+          <textarea class="inp" id="mNotes" rows="4" placeholder="안건 밖에서 나온 이야기, 분위기, 참고할 것"></textarea>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">다음 회의<span class="grow"></span></div>
+          <div class="row3">
+            <div class="field"><label for="nDate">날짜</label><input class="inp sm" type="date" id="nDate" /></div>
+            <div class="field"><label for="nTime">시간</label><input class="inp sm" type="time" id="nTime" /></div>
+            <div class="field"><label>&nbsp;</label><button class="btn line sm" id="icsBtn" style="height:34px"><i data-icon="cal"></i>캘린더 파일</button></div>
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">받아쓰기 기록<span class="v" id="trCount"></span><span class="grow"></span><button id="trClear">비우기</button></div>
+          <p class="lead" style="margin-bottom:8px">마이크로 받아쓴 말이 시각, 말한 사람, 안건과 함께 쌓여요. 줄마다 결정·할 일·메모로 옮길 수 있어요.</p>
+          <div class="rows" id="transcript"></div>
+        </div>
+      </div></div></div>
+      <div class="cap" id="cap">
+        <div class="interim" id="interim"></div>
+        <div class="cap-in">
+          <div class="seg" id="capKind"><button data-v="note" aria-pressed="true">메모</button><button data-v="dec" aria-pressed="false">결정</button><button data-v="act" aria-pressed="false">할 일</button></div>
+          <div class="cap-input"><input id="capIn" placeholder="적고 Enter · ‘결정:’ ‘할일:’로 시작해도 돼요" autocomplete="off" /></div>
+          <button class="sendb" id="capSend" title="적기"><i data-icon="arrow"></i></button>
+          <button class="mic" id="micBtn" title="받아쓰기 (F8)"><i data-icon="mic"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Minutes -->
+    <div class="view" id="vMinutes" hidden>
+      <div class="wbar">
+        <div class="seg" id="minOpts" style="flex:none">
+          <button data-v="talk" aria-pressed="true">발언 시간</button><button data-v="trans" aria-pressed="false">받아쓰기</button><button data-v="time" aria-pressed="true">안건 시간</button>
+        </div>
+        <span class="grow"></span>
+        <button class="tool" id="minCopy"><i data-icon="copy"></i><span class="t">복사</span></button>
+        <button class="tool" id="minMail"><i data-icon="mail"></i><span class="t">메일</span></button>
+        <button class="tool" id="minPrint"><i data-icon="print"></i><span class="t">인쇄·PDF</span></button>
+        <button class="tool prim" id="minExp"><i data-icon="download"></i><span class="t">내보내기</span></button>
+      </div>
+      <div class="scroll"><div class="pad"><div class="inner" id="minDoc"></div></div></div>
+    </div>
+
+    <!-- List -->
+    <div class="view" id="vList" hidden>
+      <div class="wbar">
+        <div class="search"><i data-icon="search"></i><input class="inp" id="lq" placeholder="제목, 참석자, 내용 찾기" /></div>
+        <div class="seg" id="lFilter" style="flex:none">
+          <button data-v="all" aria-pressed="true">전체</button><button data-v="up" aria-pressed="false">예정</button><button data-v="done" aria-pressed="false">끝남</button><button data-v="star" aria-pressed="false">별표</button>
+        </div>
+        <span class="grow"></span>
+        <button class="tool prim" id="newBtn2"><i data-icon="plus"></i><span class="t">새 회의</span></button>
+      </div>
+      <div class="scroll"><div class="pad"><div class="inner" id="listBody"></div></div></div>
+    </div>
+
+    <!-- Todo -->
+    <div class="view" id="vTodo" hidden>
+      <div class="wbar">
+        <div class="search"><i data-icon="search"></i><input class="inp" id="tq" placeholder="할 일 찾기" /></div>
+        <div class="filters">
+          <select class="inp" id="tOwner"></select>
+          <div class="seg" id="tFilter"><button data-v="open" aria-pressed="true">남은 일</button><button data-v="done" aria-pressed="false">끝낸 일</button><button data-v="all" aria-pressed="false">전체</button></div>
+        </div>
+        <span class="grow"></span>
+        <button class="tool" id="tCsv"><i data-icon="download"></i><span class="t">CSV</span></button>
+      </div>
+      <div class="scroll"><div class="pad"><div class="inner" id="todoBody"></div></div></div>
+    </div>
+  </section>
+
+  <aside class="panel" id="side">
+    <div class="ph">
+      <div><h2 id="sideH">회의 진행</h2><p id="sideS">안건별 시간을 재며 진행해요</p></div>
+      <button class="icon-btn collapse" id="sideToggle" title="접기·펼치기"><i data-icon="chevron"></i></button>
+      <button class="btn line sm pclose" id="presentExit"><i data-icon="x"></i>나가기</button>
+    </div>
+    <div class="pbody" id="sideBody">
+      <div class="sec">
+        <div class="clock">
+          <div class="lbl" id="cLbl">안건을 고르고 시작하세요</div>
+          <div class="big" id="cBig">0:00</div>
+          <div class="sub" id="cSub">계획 0분</div>
+          <div class="bar" id="cBar"><i></i></div>
+        </div>
+        <div class="ctl">
+          <button class="icon-btn" id="prevBtn" title="이전 안건"><i data-icon="prev"></i></button>
+          <button class="btn primary" id="runBtn"><i data-icon="play"></i>회의 시작</button>
+          <button class="icon-btn" id="nextBtn" title="다음 안건"><i data-icon="next"></i></button>
+        </div>
+        <div class="tot"><span>전체 <b id="tElapsed">0:00</b> / 계획 <b id="tPlan">0분</b></span><span id="tEta"></span></div>
+        <div class="btns" style="margin-top:12px">
+          <button class="btn line sm" id="endBtn"><i data-icon="flag"></i>회의 끝내기</button>
+          <button class="btn ghost sm" id="presentBtn"><i data-icon="expand"></i>크게 보기</button>
+          <button class="btn ghost sm" id="resetBtn"><i data-icon="undo"></i>시간 초기화</button>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>지금 말하는 사람<span class="v" id="spkTot"></span></h3>
+        <p class="hint" id="spkHint">이름을 누르면 발언 시간을 재요. 받아쓰기에도 이름이 붙어요. 다시 누르면 멈춰요.</p>
+        <div class="spk" id="spk"></div>
+        <button class="linkbtn morebtn" id="moreBtn" style="margin-top:12px">진행 설정 · 이 회의 보기</button>
+      </div>
+      <div class="sec extra">
+        <h3>이 회의</h3>
+        <div class="kpis">
+          <div class="kpi"><div class="k">결정</div><div class="v" id="kDec">0</div></div>
+          <div class="kpi"><div class="k">할 일</div><div class="v" id="kAct">0</div></div>
+          <div class="kpi"><div class="k">참석</div><div class="v" id="kPpl">0</div></div>
+        </div>
+        <div class="note" id="openPrev" hidden></div>
+      </div>
+      <div class="sec extra">
+        <h3>진행 설정</h3>
+        <label class="switch"><span>시간이 되면 알림음<small>안건 계획 시간이 끝나기 1분 전과 끝날 때 알려 줘요</small></span><input type="checkbox" id="oChime" /></label>
+        <label class="switch"><span>다음 안건으로 자동 넘김<small>계획 시간이 끝나면 다음 안건으로 넘어가요</small></span><input type="checkbox" id="oAuto" /></label>
+        <label class="switch"><span>화면 켜 두기<small>회의하는 동안 화면이 꺼지지 않게 해요</small></span><input type="checkbox" id="oWake" /></label>
+        <label class="switch"><span>받아쓴 말을 안건 메모에도<small>지금 안건의 메모 끝에 함께 적어요</small></span><input type="checkbox" id="oToNote" /></label>
+        <label class="switch"><span>음성으로 결정·할 일 적기<small>“결정 …”, “할 일 …”로 시작하는 말은 바로 옮겨요</small></span><input type="checkbox" id="oVoiceCmd" /></label>
+        <div class="field" style="margin-top:8px"><label for="oLang">받아쓰기 언어</label><select class="inp sm" id="oLang"></select></div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="foot"><i data-icon="shield"></i>회의 내용은 이 기기에만 저장돼요. 받아쓰기는 브라우저의 음성 인식을 쓰며, 대부분의 브라우저는 인식을 위해 음성을 인터넷으로 보내요.</div>
+
+<input type="file" id="fileIn" accept=".json,application/json" hidden />
+
+<!-- Template / new meeting -->
+<dialog id="tplDlg" class="wide">
+  <div class="dlg-head"><h2 id="tplH">새 회의<small>틀을 고르면 안건이 미리 채워져요</small></h2><button class="icon-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="dlg-body">
+    <div class="tpl-grid" id="tplGrid"></div>
+    <div id="tplPrev"></div>
+  </div>
+</dialog>
+
+<!-- Export -->
+<dialog id="expDlg">
+  <div class="dlg-head"><h2>회의록 내보내기<small id="expSub"></small></h2><button class="icon-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="dlg-body">
+    <div class="btns g2">
+      <button class="btn line" data-exp="md"><i data-icon="doc"></i>Markdown (.md)</button>
+      <button class="btn line" data-exp="txt"><i data-icon="doc"></i>텍스트 (.txt)</button>
+      <button class="btn line" data-exp="html"><i data-icon="doc"></i>문서 (.html)</button>
+      <button class="btn line" data-exp="doc"><i data-icon="doc"></i>Word (.doc)</button>
+      <button class="btn line" data-exp="print"><i data-icon="print"></i>인쇄 · PDF</button>
+      <button class="btn line" data-exp="share"><i data-icon="share"></i>공유하기</button>
+      <button class="btn line" data-exp="csv"><i data-icon="check"></i>할 일 (.csv)</button>
+      <button class="btn line" data-exp="ics"><i data-icon="cal"></i>할 일 기한 (.ics)</button>
+      <button class="btn line" data-exp="json"><i data-icon="download"></i>이 회의 (.json)</button>
+      <button class="btn line" data-exp="mail"><i data-icon="mail"></i>메일로 보내기</button>
+    </div>
+    <p>‘회의록’ 탭의 위쪽 단추로 발언 시간, 받아쓰기, 안건 시간을 넣을지 고를 수 있어요.</p>
+  </div>
+</dialog>
+
+<!-- Settings -->
+<dialog id="setDlg">
+  <div class="dlg-head"><h2>설정 · 백업</h2><button class="icon-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="dlg-body">
+    <div class="field"><label for="sOrg">회의록 머리글 (조직·팀 이름)</label><input class="inp" id="sOrg" placeholder="예: 아웃그리드 운영팀" /></div>
+    <div class="field"><label for="sDur">새 안건 기본 시간 (분)</label><input class="inp" id="sDur" type="number" min="1" max="240" /></div>
+    <div class="sec">
+      <h3>자주 만나는 사람<span class="v" id="pplN"></span></h3>
+      <p class="hint">참석자로 넣었던 이름이 모여요. 참석자를 넣을 때 바로 고를 수 있어요.</p>
+      <div class="chips" id="pplList"></div>
+    </div>
+    <div class="sec">
+      <h3>백업</h3>
+      <p class="hint">모든 회의와 설정을 파일 하나로 받아 두거나 되살려요. 회의 하나(.json)를 불러오면 목록에 더해져요.</p>
+      <div class="btns g2">
+        <button class="btn line" id="bkOut"><i data-icon="download"></i>백업 받기</button>
+        <button class="btn line" id="bkIn"><i data-icon="upload"></i>불러오기</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>정리</h3>
+      <div class="btns"><button class="btn line danger" id="wipe"><i data-icon="trash"></i>모든 회의와 설정 지우기</button></div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Help -->
+<dialog id="helpDlg" class="wide">
+  <div class="dlg-head"><h2>Meetinger 쓰는 법<small>준비하고, 진행하고, 남기는 회의</small></h2><button class="icon-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="dlg-body help">
+    <div><h4>준비</h4><ul>
+      <li>＋ 단추로 새 회의를 만들고 틀(주간 회의, 1:1, 회고 등)을 고르면 안건이 채워져요.</li>
+      <li>참석자 이름을 넣고, 안건마다 담당과 계획 시간(분)을 적어 두세요.</li>
+      <li>지난 회의에서 끝내지 못한 할 일은 ‘다음 회의’로 이어 만들 때 자동으로 따라와요.</li>
+    </ul></div>
+    <div><h4>진행</h4><ul>
+      <li>‘회의 시작’을 누르면 지금 안건의 시간이 흘러요. ◀ ▶ 로 안건을 옮기고, 안건 번호를 눌러 바로 갈 수도 있어요.</li>
+      <li>참석자 이름표를 누르면 참석 → 지각 → 불참으로 바뀌어요.</li>
+      <li>오른쪽 ‘지금 말하는 사람’에서 이름을 누르면 발언 시간을 재요.</li>
+      <li>아래 입력 칸에 적고 Enter. “결정: 예산 확정”, “할일: @민지 보고서 금요일까지”처럼 쓰면 결정과 할 일로 바로 들어가요.</li>
+      <li>기한은 ‘오늘’, ‘내일’, ‘모레’, ‘금요일’, ‘다음 주 월요일’, ‘12/20’, ‘3일 후’를 알아들어요.</li>
+      <li>마이크를 누르면 받아쓰기가 돼요. 음성으로 “결정 …”, “할 일 …”이라고 말하면 바로 옮겨요.</li>
+    </ul></div>
+    <div><h4>남기기</h4><ul>
+      <li>‘회의록’ 탭에서 정리된 회의록을 보고 복사, 메일, 인쇄·PDF, Markdown, Word로 내보내요.</li>
+      <li>‘할 일’ 탭은 모든 회의의 할 일을 사람별, 기한별로 모아 보여 줘요.</li>
+      <li>모든 기록은 이 브라우저에만 저장돼요. 가끔 백업을 받아 두세요.</li>
+    </ul></div>
+    <div><h4>단축키</h4>
+      <div class="keys"><kbd>F8</kbd><span>받아쓰기 시작·멈춤</span><kbd>F9</kbd><span>회의 시작·멈춤</span><kbd>Alt →</kbd><span>다음 안건</span><kbd>Alt ←</kbd><span>이전 안건</span><kbd>/</kbd><span>빠른 입력 칸으로</span></div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Confirm -->
+<dialog id="cfDlg">
+  <div class="dlg-head"><h2 id="cfT"></h2></div>
+  <div class="dlg-body"><p id="cfM"></p><div class="btn-row"><button class="btn ghost" id="cfNo">취소</button><button class="btn primary" id="cfOk">확인</button></div></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
+<div id="printArea"></div>
+<datalist id="pplDl"></datalist>
+<script>
+'use strict';
+/* =========================================================================
+   Meetinger · outgrid — meeting planner, runner and minutes
+   Agenda timers, attendees & talk time, decisions, action items, dictation
+   (browser Web Speech API), minutes export. No server: localStorage only.
+   ========================================================================= */
+
+/* ---------- Icons ---------- */
+const ICONS = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  trash: '<path d="M4.5 7h15"/><path d="M9.5 7V5.2a1.2 1.2 0 0 1 1.2-1.2h2.6a1.2 1.2 0 0 1 1.2 1.2V7"/><path d="m6.5 7 .9 11.3a2 2 0 0 0 2 1.7h5.2a2 2 0 0 0 2-1.7L17.5 7"/>',
+  help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.6M12 16.8v.1"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.5A7.5 7.5 0 0 0 6.9 6.5l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.6 1.5l.5 2.5h4l.5-2.5a7.5 7.5 0 0 0 2.6-1.5l2.3.9 2-3.4z"/>',
+  download: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
+  upload: '<path d="M12 16V5"/><path d="m7 9.5 5-5 5 5"/><path d="M5 20h14"/>',
+  list: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r=".9" fill="currentColor"/><circle cx="4.8" cy="12" r=".9" fill="currentColor"/><circle cx="4.8" cy="17.5" r=".9" fill="currentColor"/>',
+  shield: '<path d="M12 3.5 5 6.2v5.3c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6.2z"/><path d="m9.2 12 2 2 3.8-4"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  doc: '<path d="M6.5 3.5h7l4 4v13h-11z"/><path d="M13.5 3.5v4h4M9 12.5h6M9 16h6"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+  print: '<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="7.5" rx="2"/><path d="M7 14h10v6.5H7z"/>',
+  mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5M9 20.5h6"/>',
+  stop: '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>',
+  undo: '<path d="M9 7 4.5 11.5 9 16"/><path d="M4.5 11.5H15a4.5 4.5 0 0 1 0 9h-2"/>',
+  expand: '<path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15"/>',
+  star: '<path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  share: '<circle cx="17.5" cy="5.5" r="2.3"/><circle cx="6.5" cy="12" r="2.3"/><circle cx="17.5" cy="18.5" r="2.3"/><path d="m8.5 10.8 7-4.1M8.5 13.2l7 4.1"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  users: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.4 2.7-5.2 5.5-5.2s4.9 1.8 5.5 5.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.5 13.9c2.6-.3 4.5 1.3 5 4.6"/>',
+  layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/><path d="m3.5 16.5 8.5 4.5 8.5-4.5"/>',
+  repeat: '<path d="M17 3.5 20.5 7 17 10.5"/><path d="M4 11V9.5A2.5 2.5 0 0 1 6.5 7h14"/><path d="M7 20.5 3.5 17 7 13.5"/><path d="M20 13v1.5a2.5 2.5 0 0 1-2.5 2.5h-14"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7 7.5 6 7.5-6"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+  pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3"/>',
+  prev: '<path d="M15 6 9 12l6 6"/>',
+  next: '<path d="m9 6 6 6-6 6"/>',
+  flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
+  grip: '<circle cx="9" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="17" r="1" fill="currentColor"/><circle cx="15" cy="17" r="1" fill="currentColor"/>',
+  up: '<path d="m6 15 6-6 6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+};
+function icon(n, cls = '') { return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`; }
+function hydrateIcons(root = document) { root.querySelectorAll('i[data-icon]').forEach(el => { const t = document.createElement('template'); t.innerHTML = icon(el.dataset.icon, el.className); el.replaceWith(t.content.firstChild); }); }
+
+/* ---------- Helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad2 = n => String(n).padStart(2, '0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('meetinger.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('meetinger.' + k, JSON.stringify(v)); return true; } catch { toast('저장 공간이 부족해서 저장하지 못했어요', { err: true }); return false; } },
+};
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const today = () => ymd(new Date());
+const parseYmd = s => { const [y, m, d] = String(s || '').split('-').map(Number); return y ? new Date(y, m - 1, d) : null; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const dayDiff = s => { const d = parseYmd(s); if (!d) return null; const t = parseYmd(today()); return Math.round((d - t) / 86400000); };
+function fmtDay(s, long = false) {
+  const d = parseYmd(s); if (!d) return '';
+  const now = new Date(); const yr = d.getFullYear() !== now.getFullYear() ? `${d.getFullYear()}년 ` : '';
+  return long ? `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})` : `${yr}${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`;
+}
+function dueLabel(s) {
+  const n = dayDiff(s); if (n == null) return '기한 없음';
+  if (n === 0) return '오늘까지'; if (n === 1) return '내일까지'; if (n === 2) return '모레까지';
+  if (n < 0) return `${-n}일 지남`;
+  const d = parseYmd(s); return `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;
+}
+const hm = t => { const d = new Date(t); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const nowHM = () => hm(Date.now());
+const clockOf = ms => { const neg = ms < 0; const s = Math.floor(Math.abs(ms) / 1000); const h = Math.floor(s / 3600); const b = h ? `${h}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}` : `${Math.floor(s / 60)}:${pad2(s % 60)}`; return (neg ? '-' : '') + b; };
+const minOf = ms => { const m = Math.round(ms / 60000); return m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}`; };
+const shortDur = ms => ms < 60000 ? `${Math.round(ms / 1000)}초` : minOf(ms);
+function download(name, data, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function fileSafe(s) { return String(s || 'meeting').replace(/[\\/:*?"<>|\n\r]+/g, ' ').trim().slice(0, 50) || 'meeting'; }
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch {
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch {} ta.remove(); return ok;
+  }
+}
+const oneLine = (t, n = 40) => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const AV_COLORS = ['#244D3A', '#3E6F73', '#8A5A3B', '#5B6B3A', '#6B4E71', '#3B5B8A', '#7A4A4A', '#4E6B5C'];
+const avColor = name => { let h = 0; for (const c of String(name)) h = (h * 31 + c.codePointAt(0)) >>> 0; return AV_COLORS[h % AV_COLORS.length]; };
+const initial = name => { const s = String(name || '?').trim(); return /^[a-z]/i.test(s) ? s.slice(0, 2).toUpperCase() : s.slice(0, 1); };
+function autoSize(ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+
+let toastTimer;
+function toast(msg, { err = false, action, onAction, ms = 3200 } = {}) {
+  const t = $('#toast'); $('#toastMsg').textContent = msg; t.classList.toggle('err', err);
+  const b = $('#toastAct'); b.hidden = !action; b.textContent = action || ''; b.onclick = () => { t.classList.remove('show'); onAction && onAction(); };
+  t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), action ? Math.max(ms, 6000) : ms);
+}
+function confirmDlg(title, msg, okLabel = '확인', danger = false) {
+  return new Promise(res => {
+    const d = $('#cfDlg'); $('#cfT').textContent = title; $('#cfM').textContent = msg;
+    const ok = $('#cfOk'); ok.textContent = okLabel; ok.className = 'btn ' + (danger ? 'rec' : 'primary');
+    const done = v => { d.close(); res(v); };
+    ok.onclick = () => done(true); $('#cfNo').onclick = () => done(false); d.oncancel = e => { e.preventDefault(); done(false); };
+    d.showModal();
+  });
+}
+function segSet(el, v) { $$('button', el).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); }
+
+/* ---------- Due date parsing (Korean + a little English) ---------- */
+const WDK = { 일: 0, 월: 1, 화: 2, 수: 3, 목: 4, 금: 5, 토: 6 };
+function mondayOf(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const w = (x.getDay() + 6) % 7; return addDays(x, -w); }
+function parseDue(text, base = new Date()) {
+  let s = ' ' + text + ' ', due = null;
+  const t0 = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  const take = (re, fn) => { if (due) return; const m = s.match(re); if (!m) return; const d = fn(m); if (d && !isNaN(d)) { due = d; s = s.replace(m[0], ' '); } };
+  const TAIL = '\\s*(?:까지|안에|중에|내로|전까지)?';
+  take(new RegExp(`(\\d{4})[-./](\\d{1,2})[-./](\\d{1,2})${TAIL}`), m => new Date(+m[1], m[2] - 1, +m[3]));
+  take(new RegExp(`(?:(\\d{4})\\s*년\\s*)?(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일${TAIL}`), m => { let d = new Date(m[1] ? +m[1] : t0.getFullYear(), m[2] - 1, +m[3]); if (!m[1] && d < addDays(t0, -60)) d.setFullYear(d.getFullYear() + 1); return d; });
+  take(new RegExp(`(?<![\\d/])(\\d{1,2})/(\\d{1,2})(?![\\d/])${TAIL}`), m => { let d = new Date(t0.getFullYear(), m[1] - 1, +m[2]); if (d < addDays(t0, -60)) d.setFullYear(d.getFullYear() + 1); return d; });
+  take(new RegExp(`(이번\\s*주|금주|다음\\s*주|담주|차주|다다음\\s*주)?\\s*([월화수목금토일])요일${TAIL}`), m => {
+    const wd = WDK[m[2]]; const w = (wd + 6) % 7;
+    if (!m[1]) { let d = addDays(mondayOf(t0), w); if (d < t0) d = addDays(d, 7); return d; }
+    const k = /다다음/.test(m[1]) ? 2 : /다음|담|차/.test(m[1]) ? 1 : 0;
+    return addDays(mondayOf(t0), 7 * k + w);
+  });
+  take(new RegExp(`(오늘|금일)${TAIL}`), () => t0);
+  take(new RegExp(`(내일|명일)${TAIL}`), () => addDays(t0, 1));
+  take(new RegExp(`모레${TAIL}`), () => addDays(t0, 2));
+  take(new RegExp(`글피${TAIL}`), () => addDays(t0, 3));
+  take(new RegExp(`(\\d+)\\s*일\\s*(?:후|뒤)${TAIL}`), m => addDays(t0, +m[1]));
+  take(new RegExp(`(\\d+)\\s*주\\s*(?:후|뒤)${TAIL}`), m => addDays(t0, 7 * m[1]));
+  take(new RegExp(`(이번\\s*주|금주)${TAIL}`), () => addDays(mondayOf(t0), 4));
+  take(new RegExp(`주말${TAIL}`), () => addDays(mondayOf(t0), 6));
+  take(new RegExp(`(다음\\s*주|담주|차주)${TAIL}`), () => addDays(mondayOf(t0), 11));
+  take(new RegExp(`(이번\\s*달|이달|월말)${TAIL}`), () => new Date(t0.getFullYear(), t0.getMonth() + 1, 0));
+  take(new RegExp(`다음\\s*달${TAIL}`), () => new Date(t0.getFullYear(), t0.getMonth() + 2, 0));
+  take(/\b(today)\b/i, () => t0);
+  take(/\b(tomorrow)\b/i, () => addDays(t0, 1));
+  take(/\bby\s+(\d{1,2})\/(\d{1,2})\b/i, m => new Date(t0.getFullYear(), m[1] - 1, +m[2]));
+  return { due: due ? ymd(due) : '', text: s.replace(/\s{2,}/g, ' ').replace(/\s+([,.])/g, '$1').trim().replace(/^[,\s-]+|[,\s-]+$/g, '') };
+}
+function parseOwner(text, names) {
+  let s = text, owner = '';
+  const at = s.match(/@([^\s,.:]+)/);
+  if (at) { owner = at[1].replace(/(님|씨)$/, ''); s = s.replace(at[0], ' '); }
+  else {
+    const sorted = [...names].sort((a, b) => b.length - a.length);
+    for (const n of sorted) {
+      if (!n) continue;
+      const re = new RegExp(`^\\s*${reEsc(n)}(?:\\s*(?:님|씨))?(?:\\s*(?:이|가|은|는|께서|에게|한테))?(?:\\s*[:,-])?(?=\\s|$)`);
+      const m = s.match(re);
+      if (m) { owner = n; s = s.slice(m[0].length); break; }
+      const re2 = new RegExp(`\\s*[(（\\[-]?\\s*(?:담당\\s*[:：]?\\s*)?${reEsc(n)}(?:\\s*(?:님|씨))?\\s*(?:담당)?[)）\\]]?\\s*$`);
+      const m2 = s.match(re2);
+      if (m2 && m2.index > 0) { owner = n; s = s.slice(0, m2.index); break; }
+    }
+  }
+  return { owner, text: s.replace(/\s{2,}/g, ' ').trim() };
+}
+
+/* ---------- Templates ---------- */
+const KINDS = ['정기 회의', '임시 회의', '1:1 면담', '프로젝트', '아이디어 회의', '회고', '의사결정', '스탠드업', '모임·동아리', '기타'];
+const TPLS = [
+  { k: '빈 회의', kind: '임시 회의', d: '안건 없이 시작해요', a: [] },
+  { k: '주간 회의', kind: '정기 회의', d: '지난 할 일부터 이번 주 계획까지', a: [['지난 할 일 확인', 5], ['지난주에 한 일', 10], ['이번 주에 할 일', 10], ['막힌 점 · 도움이 필요한 일', 10], ['공지 · 기타', 5]] },
+  { k: '1:1 면담', kind: '1:1 면담', d: '근황, 고민, 피드백', a: [['근황', 5], ['지난번 약속 확인', 5], ['요즘 고민', 15], ['성장 · 피드백', 10], ['다음까지 할 일', 5]] },
+  { k: '프로젝트 시작', kind: '프로젝트', d: '목표, 범위, 역할, 일정', a: [['목표와 배경', 10], ['범위 (하는 것 · 안 하는 것)', 10], ['역할 나누기', 10], ['일정과 중간 목표', 10], ['걱정되는 점', 10], ['소통 방법', 5]] },
+  { k: '아이디어 회의', kind: '아이디어 회의', d: '판단 없이 쏟아내고 고르기', a: [['풀고 싶은 문제', 10], ['아이디어 쏟아내기 (판단 없이)', 20], ['묶고 고르기', 15], ['다음 실험 정하기', 10]] },
+  { k: '회고 (KPT)', kind: '회고', d: '좋았던 것, 아쉬운 것, 해 볼 것', a: [['지난 기간 돌아보기', 5], ['Keep · 이어 갈 것', 10], ['Problem · 아쉬웠던 것', 10], ['Try · 해 볼 것', 15], ['할 일 정하기', 5]] },
+  { k: '의사결정 회의', kind: '의사결정', d: '선택지와 기준을 놓고 정하기', a: [['정해야 할 문제', 5], ['선택지 정리', 10], ['기준과 장단점', 15], ['결정', 5], ['실행 계획', 10]] },
+  { k: '스탠드업', kind: '스탠드업', d: '15분 안에 짧게', a: [['어제 한 일', 5], ['오늘 할 일', 5], ['막힌 점', 5]] },
+  { k: '모임 · 동아리', kind: '모임·동아리', d: '보고, 토의, 공지', a: [['지난 회의 확인', 5], ['보고', 10], ['토의', 20], ['공지 · 다음 모임', 5]] },
+];
+
+/* ---------- State ---------- */
+const DEF = { org: '', dur: 10, chime: true, auto: false, wake: true, toNote: false, voiceCmd: true, lang: 'ko-KR', min: { talk: true, trans: false, time: true }, sideClosed: false };
+let S = { ...DEF, ...store.get('settings', {}) }; S.min = { ...DEF.min, ...(S.min || {}) };
+let MS = store.get('meetings', []);
+let PPL = store.get('people', []);
+let curId = store.get('cur', null);
+let tab = 'meet';
+const saveS = () => store.set('settings', S);
+let saveT = null;
+function saveMs(now = false) { clearTimeout(saveT); if (now) { store.set('meetings', MS); return; } saveT = setTimeout(() => store.set('meetings', MS), 400); }
+const M = () => MS.find(m => m.id === curId);
+const byId = (arr, id) => (arr || []).find(x => x.id === id);
+
+function blankMeeting(tpl = TPLS[0]) {
+  const d = new Date(); const mins = d.getMinutes(); const st = new Date(d); st.setMinutes(mins < 30 ? 30 : 60, 0, 0);
+  return {
+    id: uid(), title: tpl.k === '빈 회의' ? '' : tpl.k, date: today(), start: hm(st), end: '', place: '', kind: tpl.kind, goal: '',
+    people: [], host: '', scribe: '',
+    agenda: tpl.a.map(([t, min]) => ({ id: uid(), title: t, owner: '', min, used: 0, notes: '', done: false })),
+    decisions: [], actions: [], notes: '', trans: [], next: { date: '', time: '' },
+    status: 'plan', run: { on: false, since: 0, ag: null }, elapsed: 0, startedAt: 0, endedAt: 0, spk: null,
+    star: false, created: Date.now(), updated: Date.now(), prevId: null,
+  };
+}
+function touch(m = M()) { if (m) { m.updated = Date.now(); saveMs(); } }
+function rememberPeople(names) {
+  for (const n of names) { if (!n) continue; PPL = [n, ...PPL.filter(x => x !== n)]; }
+  PPL = PPL.slice(0, 200); store.set('people', PPL); renderPplDl();
+}
+function renderPplDl() { $('#pplDl').innerHTML = PPL.map(n => `<option value="${esc(n)}">`).join(''); }
+
+/* ---------- Timer core (timestamp based: survives reloads) ---------- */
+function settle(m, now = Date.now()) {
+  if (!m) return;
+  if (m.run.on && m.run.since) {
+    const dt = Math.max(0, now - m.run.since);
+    m.elapsed += dt; const a = byId(m.agenda, m.run.ag); if (a) a.used += dt;
+    m.run.since = now;
+  }
+  if (m.spk && m.spk.since) {
+    const p = byId(m.people, m.spk.pid); if (p) p.talk = (p.talk || 0) + Math.max(0, now - m.spk.since);
+    m.spk.since = now;
+  }
+}
+const agUsed = (m, a) => a.used + (m.run.on && m.run.ag === a.id && m.run.since ? Date.now() - m.run.since : 0);
+const totUsed = m => m.elapsed + (m.run.on && m.run.since ? Date.now() - m.run.since : 0);
+const talkOf = (m, p) => (p.talk || 0) + (m.spk && m.spk.pid === p.id && m.spk.since ? Date.now() - m.spk.since : 0);
+const planMin = m => m.agenda.reduce((s, a) => s + (+a.min || 0), 0);
+
+function startRun() {
+  const m = M(); if (!m) return;
+  const now = Date.now();
+  if (m.status !== 'live') {
+    if (m.status === 'done') { m.endedAt = 0; }
+    m.status = 'live'; if (!m.startedAt) m.startedAt = now;
+    if (m.date !== today() && !m.elapsed) m.date = today();
+    if (!m.elapsed) m.start = hm(now);
+  }
+  if (!m.run.ag || !byId(m.agenda, m.run.ag)) m.run.ag = (m.agenda.find(a => !a.done) || m.agenda[0] || {}).id || null;
+  m.run.on = true; m.run.since = now;
+  wake(true); chimeFlags = {};
+  touch(); renderMeet(); renderSide(); setApplied();
+}
+function pauseRun() { const m = M(); if (!m) return; settle(m); m.run.on = false; m.run.since = 0; wake(false); touch(); renderSide(); renderAgendaTimes(); setApplied(); }
+function toggleRun() { const m = M(); if (!m) return; m.run.on ? pauseRun() : startRun(); }
+function goAgenda(id, markDone = false) {
+  const m = M(); if (!m) return;
+  settle(m);
+  const prev = byId(m.agenda, m.run.ag); if (markDone && prev) prev.done = true;
+  m.run.ag = id; const a = byId(m.agenda, id); if (a && a.done && !markDone) a.done = false;
+  if (m.run.on) m.run.since = Date.now();
+  open.add(id); chimeFlags = {};
+  touch(); renderMeet(); renderSide();
+  const row = $(`[data-ag="${id}"]`); row && row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function nextAgenda() {
+  const m = M(); if (!m || !m.agenda.length) { toast('안건이 없어요'); return; }
+  const i = m.agenda.findIndex(a => a.id === m.run.ag);
+  const nx = m.agenda.slice(i + 1).find(a => !a.done) || m.agenda[i + 1];
+  if (!nx) {
+    settle(m); const cur = byId(m.agenda, m.run.ag); if (cur) cur.done = true; touch(); renderMeet(); renderSide();
+    toast('마지막 안건이었어요', { action: '회의 끝내기', onAction: endMeeting }); return;
+  }
+  goAgenda(nx.id, true);
+}
+function prevAgenda() {
+  const m = M(); if (!m || !m.agenda.length) return;
+  const i = m.agenda.findIndex(a => a.id === m.run.ag);
+  if (i <= 0) { toast('첫 안건이에요'); return; }
+  goAgenda(m.agenda[i - 1].id);
+}
+async function endMeeting() {
+  const m = M(); if (!m) return;
+  if (m.status === 'plan' && !m.elapsed && !(await confirmDlg('회의를 끝낼까요?', '아직 시작하지 않은 회의예요. 끝난 회의로 표시하고 회의록을 만들어요.', '끝내기'))) return;
+  settle(m); m.run.on = false; m.run.since = 0;
+  const cur = byId(m.agenda, m.run.ag); if (cur && m.elapsed) cur.done = true;
+  if (m.spk) m.spk = null;
+  m.status = 'done'; m.endedAt = Date.now(); if (!m.end && m.elapsed) m.end = hm(m.endedAt);
+  if (listening) stopRec();
+  wake(false); touch(); saveMs(true); renderMeet(); renderSide(); setApplied();
+  setTab('minutes'); toast('회의를 끝냈어요. 회의록을 확인하세요');
+  if (document.body.classList.contains('present')) setPresent(false);
+}
+async function resetTimes() {
+  const m = M(); if (!m) return;
+  if (!(await confirmDlg('시간을 초기화할까요?', '안건별 시간, 전체 시간, 발언 시간이 0으로 돌아가고 회의가 ‘준비’ 상태가 돼요. 적은 내용은 그대로 있어요.', '초기화', true))) return;
+  m.run = { on: false, since: 0, ag: null }; m.elapsed = 0; m.startedAt = 0; m.endedAt = 0; m.spk = null; m.status = 'plan';
+  m.agenda.forEach(a => { a.used = 0; a.done = false; }); m.people.forEach(p => p.talk = 0);
+  wake(false); touch(); renderMeet(); renderSide(); setApplied();
+}
+function setSpeaker(pid) {
+  const m = M(); if (!m) return;
+  settle(m);
+  if (m.spk && m.spk.pid === pid) m.spk = null; else m.spk = { pid, since: Date.now() };
+  touch(); renderSpk(); setApplied();
+}
+
+/* ---------- Sounds, wake lock ---------- */
+let chimeFlags = {};
+function chime(n = 1) {
+  if (!S.chime) return;
+  try {
+    const ac = chime.ac || (chime.ac = new (window.AudioContext || window.webkitAudioContext)());
+    for (let i = 0; i < n; i++) {
+      const t0 = ac.currentTime + i * .35;
+      [880, 1318.5].forEach((f, j) => {
+        const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(j ? .05 : .12, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + 1.1);
+        o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 1.2);
+      });
+    }
+  } catch {}
+}
+function beep(up) {
+  try {
+    const ac = chime.ac || (chime.ac = new (window.AudioContext || window.webkitAudioContext)());
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine';
+    const t0 = ac.currentTime; o.frequency.setValueAtTime(up ? 660 : 880, t0); o.frequency.linearRampToValueAtTime(up ? 990 : 520, t0 + .12);
+    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.1, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .18);
+    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + .2);
+  } catch {}
+}
+let wakeLock = null;
+async function wake(on) {
+  try {
+    if (on && S.wake && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    if (!on && wakeLock && !listening && !(M() && M().run.on)) { await wakeLock.release(); wakeLock = null; }
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ((M() && M().run.on) || listening)) wake(true); });
+
+/* ---------- Tick ---------- */
+let lastPersist = 0;
+function onTick() {
+  const m = M(); if (!m) return;
+  if (m.run.on || m.spk) {
+    renderClock(); renderAgendaTimes(); renderSpkTimes();
+    const a = byId(m.agenda, m.run.ag);
+    if (m.run.on && a && +a.min > 0) {
+      const left = a.min * 60000 - agUsed(m, a);
+      if (left <= 60000 && left > 0 && a.min > 2 && !chimeFlags[a.id + 'w']) { chimeFlags[a.id + 'w'] = 1; chime(1); toast(`‘${oneLine(a.title, 20)}’ 1분 남았어요`); }
+      if (left <= 0 && !chimeFlags[a.id + 'o']) {
+        chimeFlags[a.id + 'o'] = 1; chime(2);
+        if (S.auto) { toast(`‘${oneLine(a.title, 20)}’ 시간이 끝나 다음 안건으로 넘어가요`); nextAgenda(); }
+        else toast(`‘${oneLine(a.title, 20)}’ 계획 시간이 끝났어요`, { action: '다음 안건', onAction: nextAgenda });
+      }
+    }
+    if (Date.now() - lastPersist > 5000) { lastPersist = Date.now(); saveMs(); }
+  }
+  if (listening && Date.now() - lastSpeech > 15 * 60000) { stopRec(); toast('15분 동안 말이 없어 받아쓰기를 멈췄어요'); }
+}
+
+/* ---------- Render: meeting ---------- */
+const open = new Set();
+function kindOptions() { $('#mKind').innerHTML = KINDS.map(k => `<option>${esc(k)}</option>`).join(''); }
+function renderMeet() {
+  const m = M();
+  $('#nMeet').textContent = MS.length;
+  if (!m) return;
+  $('#mTitle').value = m.title; $('#mDate').value = m.date; $('#mStart').value = m.start; $('#mEnd').value = m.end;
+  $('#mPlace').value = m.place; $('#mKind').value = KINDS.includes(m.kind) ? m.kind : '기타'; $('#mGoal').value = m.goal || '';
+  $('#mNotes').value = m.notes || ''; $('#nDate').value = m.next?.date || ''; $('#nTime').value = m.next?.time || '';
+  const st = $('#mState'); st.className = 'stchip ' + (m.status === 'live' ? 'live' : m.status === 'done' ? 'done' : '');
+  st.textContent = m.status === 'live' ? (m.run.on ? '진행 중' : '잠시 멈춤') : m.status === 'done' ? '끝남' : '준비';
+  renderPeople(); renderAgenda(); renderDecisions(); renderActions(); renderTrans(); renderKpis();
+}
+function renderPeople() {
+  const m = M();
+  const lbl = { in: '참석', late: '지각', out: '불참' };
+  $('#people').innerHTML = m.people.map(p => `<span class="pchip ${p.st === 'late' ? 'late' : p.st === 'out' ? 'absent' : ''}" data-pid="${p.id}">
+      <button class="av" style="background:${avColor(p.name)}" data-cyc="${p.id}" title="참석 → 지각 → 불참">${esc(initial(p.name))}</button>
+      <button data-cyc="${p.id}" style="font-weight:600">${esc(p.name)}${p.role ? ` <span class="rl">${esc(p.role)}</span>` : ''}</button>
+      <button class="st" data-cyc="${p.id}">${lbl[p.st] || '참석'}</button>
+      <button class="x" data-rmp="${p.id}" title="빼기">${icon('x')}</button></span>`).join('') +
+    `<span class="padd"><input class="inp sm" id="pIn" list="pplDl" placeholder="이름 넣기" autocomplete="off" /><button class="btn line sm" id="pAdd">${icon('plus', 'sm')}추가</button></span>`;
+  const present = m.people.filter(p => p.st !== 'out').length;
+  $('#pCount').textContent = m.people.length ? `${present}/${m.people.length}명` : '';
+  const opts = `<option value="">—</option>` + m.people.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  $('#mHost').innerHTML = opts; $('#mScribe').innerHTML = opts; $('#mHost').value = m.host || ''; $('#mScribe').value = m.scribe || '';
+  renderSpk();
+}
+function addPeople(raw) {
+  const m = M(); if (!m) return;
+  const names = String(raw || '').split(/[,，、;\n]+/).map(s => s.trim()).filter(Boolean);
+  const added = [];
+  for (let n of names) {
+    let role = ''; const r = n.match(/^(.+?)\s*[(（](.+?)[)）]\s*$/); if (r) { n = r[1].trim(); role = r[2].trim(); }
+    if (m.people.some(p => p.name === n)) continue;
+    m.people.push({ id: uid(), name: n, role, st: 'in', talk: 0 }); added.push(n);
+  }
+  if (added.length) { rememberPeople(added); touch(); renderPeople(); renderActions(); renderKpis(); setTimeout(() => $('#pIn')?.focus(), 0); }
+}
+function agOwnerList(m) { return [...new Set([...m.people.map(p => p.name), ...PPL.slice(0, 30)])]; }
+function renderAgenda() {
+  const m = M(); const plan = planMin(m);
+  $('#agSum').textContent = m.agenda.length ? `${m.agenda.length}개 · 계획 ${minOf(plan * 60000)}` : '';
+  if (!m.agenda.length) { $('#agenda').innerHTML = `<div class="empty" style="padding:26px 20px"><b>안건이 아직 없어요</b>‘+ 안건’을 누르거나 위의 ‘틀’에서 골라 보세요.</div>`; return; }
+  $('#agenda').innerHTML = m.agenda.map((a, i) => {
+    const isCur = m.run.ag === a.id && m.status !== 'done';
+    const isOpen = open.has(a.id) || isCur;
+    const decs = m.decisions.filter(d => d.ag === a.id), acts = m.actions.filter(x => x.ag === a.id);
+    return `<div class="ag ${a.done ? 'done' : ''} ${isCur ? 'cur' : ''}" data-ag="${a.id}">
+      <div class="ag-row">
+        <button class="ag-no" data-go="${a.id}" title="이 안건으로 가기">${a.done ? icon('check', 'sm') : i + 1}</button>
+        <input class="t" data-f="title" value="${esc(a.title)}" placeholder="안건 제목" />
+        <input class="o" data-f="owner" value="${esc(a.owner)}" placeholder="담당" list="pplDl" />
+        <input class="m" data-f="min" type="number" min="0" max="600" value="${a.min || ''}" placeholder="분" title="계획 시간 (분)" />
+        <span class="ag-time"></span>
+        <button class="mini" data-tog="${a.id}" title="메모 펼치기">${icon(isOpen ? 'up' : 'down')}</button>
+      </div>
+      <div class="ag-bar"><i></i></div>
+      ${isOpen ? `<div class="ag-body">
+        <textarea class="inp sm" data-f="notes" placeholder="이 안건에서 나온 이야기">${esc(a.notes)}</textarea>
+        ${decs.length || acts.length ? `<div class="ag-mini">${decs.map(d => `<div class="li"><span class="tagb">결정</span>${esc(d.text)}</div>`).join('')}${acts.map(x => `<div class="li"><span class="tagb warn">할 일</span>${esc(x.text)}${x.owner ? ` · ${esc(x.owner)}` : ''}${x.due ? ` · ${dueLabel(x.due)}` : ''}</div>`).join('')}</div>` : ''}
+        <div class="ag-tools">
+          <button class="btn line sm" data-agdone="${a.id}">${icon('check', 'sm')}${a.done ? '다시 열기' : '끝냄 표시'}</button>
+          <button class="btn ghost sm" data-agup="${a.id}" ${i === 0 ? 'disabled' : ''}>${icon('up', 'sm')}위로</button>
+          <button class="btn ghost sm" data-agdn="${a.id}" ${i === m.agenda.length - 1 ? 'disabled' : ''}>${icon('down', 'sm')}아래로</button>
+          <span class="grow"></span>
+          <button class="btn ghost sm danger" data-agdel="${a.id}">${icon('trash', 'sm')}지우기</button>
+        </div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+  $$('#agenda textarea').forEach(autoSize);
+  renderAgendaTimes();
+}
+function renderAgendaTimes() {
+  const m = M(); if (!m) return;
+  for (const a of m.agenda) {
+    const row = $(`#agenda [data-ag="${a.id}"]`); if (!row) continue;
+    const u = agUsed(m, a), plan = (+a.min || 0) * 60000, over = plan && u > plan;
+    const t = $('.ag-time', row); t.className = 'ag-time' + (over ? ' over' : '');
+    t.innerHTML = u ? `<b>${clockOf(u)}</b>${plan ? ` / ${a.min}분` : ''}` : (plan ? `${a.min}분` : '');
+    const bar = $('.ag-bar', row); bar.classList.toggle('over', !!over);
+    $('i', bar).style.width = plan ? Math.min(100, u / plan * 100) + '%' : (u ? '100%' : '0');
+  }
+}
+function addAgenda(title = '', focus = true, after = null) {
+  const m = M(); if (!m) return;
+  const a = { id: uid(), title, owner: '', min: S.dur, used: 0, notes: '', done: false };
+  const i = after ? m.agenda.findIndex(x => x.id === after) : -1;
+  if (i >= 0) m.agenda.splice(i + 1, 0, a); else m.agenda.push(a);
+  touch(); renderAgenda(); renderSide();
+  if (focus) setTimeout(() => $(`[data-ag="${a.id}"] .t`)?.focus(), 0);
+  return a;
+}
+function ownerSelect(m, owner, attr) {
+  const names = [...new Set([...m.people.map(p => p.name), ...(owner ? [owner] : [])])];
+  return `<select class="owner-sel ${owner ? '' : 'none'}" ${attr}><option value="">담당 없음</option>${names.map(n => `<option ${n === owner ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="__new">+ 다른 사람…</option></select>`;
+}
+function agName(m, id) { const i = m.agenda.findIndex(a => a.id === id); return i < 0 ? '' : `${i + 1}. ${m.agenda[i].title || '안건'}`; }
+function renderDecisions() {
+  const m = M();
+  $('#dCount').textContent = m.decisions.length ? m.decisions.length + '개' : '';
+  $('#decisions').innerHTML = m.decisions.length ? m.decisions.map((d, i) => `<div class="di" data-dec="${d.id}">
+      <span class="no">${i + 1}</span>
+      <div class="tx"><textarea rows="1" data-f="text" placeholder="정한 내용">${esc(d.text)}</textarea>
+        ${d.ag ? `<div class="sub"><span class="src">${esc(agName(m, d.ag))}</span></div>` : ''}</div>
+      <button class="mini" data-d2a="${d.id}" title="할 일로 만들기">${icon('check')}</button>
+      <button class="mini danger" data-ddel="${d.id}" title="지우기">${icon('trash')}</button></div>`).join('')
+    : `<div class="empty" style="padding:20px">아직 정한 것이 없어요. 아래 입력 칸에서 ‘결정’을 골라 적어 보세요.</div>`;
+  $$('#decisions textarea').forEach(autoSize);
+}
+function dueClass(due, done) { if (!due || done) return ''; const n = dayDiff(due); return n < 0 ? 'over' : n <= 2 ? 'soon' : ''; }
+function renderActions() {
+  const m = M();
+  const openN = m.actions.filter(a => !a.done).length;
+  $('#aCount').textContent = m.actions.length ? `${openN}/${m.actions.length}` : '';
+  $('#actions').innerHTML = m.actions.length ? m.actions.map(a => `<div class="di ${a.done ? 'done' : ''}" data-act="${a.id}">
+      <button class="ck" data-adone="${a.id}" title="끝냄">${icon('check')}</button>
+      <div class="tx"><textarea rows="1" data-f="text" placeholder="할 일">${esc(a.text)}</textarea>
+        <div class="sub">${ownerSelect(m, a.owner, `data-f="owner"`)}
+          <input type="date" class="due-in ${dueClass(a.due, a.done)}" data-f="due" value="${a.due || ''}" title="기한" />
+          ${a.due ? `<span class="src">${dueLabel(a.due)}</span>` : ''}
+          ${a.ag ? `<span class="src">· ${esc(agName(m, a.ag))}</span>` : ''}</div></div>
+      <button class="mini danger" data-adel="${a.id}" title="지우기">${icon('trash')}</button></div>`).join('')
+    : `<div class="empty" style="padding:20px">할 일이 없어요. “할일: @이름 할 일 금요일까지”처럼 적으면 담당과 기한이 같이 들어가요.</div>`;
+  $$('#actions textarea').forEach(autoSize);
+  updateTodoCount();
+}
+function renderTrans() {
+  const m = M(); const tr = m.trans || [];
+  $('#trCount').textContent = tr.length ? tr.length + '줄' : '';
+  $('#trClear').hidden = !tr.length;
+  $('#transcript').innerHTML = tr.length ? tr.map(x => `<div class="tr" data-tr="${x.id}"><span class="tm">${hm(x.t)}</span>${x.who ? `<span class="who">${esc(x.who)}</span>` : ''}<span class="t">${esc(x.x)}</span>
+      <span class="acts"><button data-tr2="dec">결정</button><button data-tr2="act">할 일</button><button data-tr2="note" class="m2">메모</button><button data-tr2="del" class="m2" title="지우기">✕</button></span></div>`).join('')
+    : `<div class="empty" style="padding:20px">아래 마이크 단추를 누르면 받아쓰기가 시작돼요.</div>`;
+}
+function renderKpis() {
+  const m = M(); if (!m) return;
+  $('#kDec').textContent = m.decisions.length; $('#kAct').textContent = m.actions.length;
+  $('#kPpl').textContent = m.people.filter(p => p.st !== 'out').length;
+  // open items from the previous meeting in the series
+  const prev = m.prevId && MS.find(x => x.id === m.prevId);
+  const el = $('#openPrev');
+  const left = prev ? prev.actions.filter(a => !a.done) : [];
+  if (!prev) { el.hidden = true; return; }
+  el.hidden = false; el.className = 'note' + (left.length ? ' warn' : ' ok');
+  el.innerHTML = left.length ? `<b>지난 회의에서 남은 할 일 ${left.length}개</b><div class="checks" style="margin-top:6px">${left.map(a => `<label><input type="checkbox" data-prevdone="${a.id}" />${esc(a.text)}${a.owner ? ` · ${esc(a.owner)}` : ''}</label>`).join('')}</div>`
+    : `지난 회의(${fmtDay(prev.date)})의 할 일을 모두 끝냈어요.`;
+}
+
+/* ---------- Render: side ---------- */
+function renderSide() { renderClock(); renderSpk(); renderKpis(); }
+function renderClock() {
+  const m = M(); if (!m) return;
+  const a = byId(m.agenda, m.run.ag);
+  const run = m.run.on;
+  const rb = $('#runBtn');
+  rb.innerHTML = run ? `${icon('pause')}잠시 멈춤` : `${icon('play')}${m.status === 'plan' ? '회의 시작' : m.status === 'done' ? '다시 열기' : '계속하기'}`;
+  rb.className = 'btn ' + (run ? 'clay' : 'primary');
+  const i = a ? m.agenda.indexOf(a) : -1;
+  if (m.status === 'done') {
+    $('#cLbl').textContent = '회의가 끝났어요'; const big = $('#cBig'); big.textContent = clockOf(totUsed(m)); big.classList.remove('over');
+    $('#cSub').textContent = `전체 회의 시간${planMin(m) ? ' · 계획 ' + minOf(planMin(m) * 60000) : ''}`; $('i', $('#cBar')).style.width = '0';
+    $('#tElapsed').textContent = clockOf(totUsed(m)); $('#tPlan').textContent = planMin(m) ? minOf(planMin(m) * 60000) : '—';
+    $('#tEta').textContent = m.startedAt && m.endedAt ? `${hm(m.startedAt)}–${hm(m.endedAt)}` : ''; $('#sideS').textContent = '끝난 회의예요'; return;
+  }
+  $('#cLbl').textContent = a ? `${i + 1}/${m.agenda.length} · ${a.title || '안건'}` : (m.agenda.length ? '안건을 고르고 시작하세요' : '안건 없이 전체 시간만 재요');
+  const used = a ? agUsed(m, a) : totUsed(m);
+  const plan = a ? (+a.min || 0) * 60000 : planMin(m) * 60000;
+  const big = $('#cBig');
+  if (plan) { const left = plan - used; big.textContent = clockOf(left); big.classList.toggle('over', left < 0); $('#cSub').textContent = left < 0 ? `${minOf(-left)} 넘김 · 계획 ${minOf(plan)}` : `남은 시간 · 계획 ${minOf(plan)} 중 ${clockOf(used)} 지남`; }
+  else { big.textContent = clockOf(used); big.classList.remove('over'); $('#cSub').textContent = a ? '계획 시간 없음 · 흐른 시간' : '흐른 시간'; }
+  const bar = $('#cBar'); bar.classList.toggle('over', plan && used > plan); $('i', bar).style.width = plan ? Math.min(100, used / plan * 100) + '%' : '0';
+  const tot = totUsed(m), pm = planMin(m);
+  $('#tElapsed').textContent = clockOf(tot); $('#tPlan').textContent = pm ? minOf(pm * 60000) : '—';
+  // estimated end
+  let eta = '';
+  if (m.status === 'live' && pm) {
+    const rest = m.agenda.filter(x => !x.done && x.id !== m.run.ag).reduce((s, x) => s + (+x.min || 0) * 60000, 0) + (a ? Math.max(0, plan - used) : 0);
+    eta = `끝 예상 ${hm(Date.now() + rest)}`;
+  } else if (m.status === 'done' && m.endedAt) eta = `${hm(m.startedAt)}–${hm(m.endedAt)}`;
+  $('#tEta').textContent = eta;
+  $('#prevBtn').disabled = !m.agenda.length; $('#nextBtn').disabled = !m.agenda.length;
+  $('#sideS').textContent = m.status === 'live' ? (run ? '진행 중이에요' : '잠시 멈췄어요') : m.status === 'done' ? '끝난 회의예요' : '안건별 시간을 재며 진행해요';
+}
+function renderSpk() {
+  const m = M(); if (!m) return;
+  const ppl = m.people.filter(p => p.st !== 'out');
+  $('#spkHint').hidden = false;
+  if (!ppl.length) { $('#spk').innerHTML = `<p class="hint" style="margin:0">참석자를 넣으면 여기에 나와요.</p>`; $('#spkTot').textContent = ''; return; }
+  $('#spk').innerHTML = ppl.map(p => `<button data-spk="${p.id}" class="${m.spk?.pid === p.id ? 'on' : ''}"><span class="fill"></span><span class="av" style="background:${avColor(p.name)}">${esc(initial(p.name))}</span><span class="nm">${esc(p.name)}</span><span class="v"></span></button>`).join('');
+  renderSpkTimes();
+}
+function renderSpkTimes() {
+  const m = M(); if (!m) return;
+  const ppl = m.people.filter(p => p.st !== 'out'); const tot = ppl.reduce((s, p) => s + talkOf(m, p), 0);
+  for (const p of ppl) {
+    const b = $(`#spk [data-spk="${p.id}"]`); if (!b) continue;
+    const t = talkOf(m, p);
+    $('.v', b).textContent = t ? `${clockOf(t)} · ${Math.round(t / (tot || 1) * 100)}%` : '';
+    $('.fill', b).style.width = tot ? (t / tot * 100) + '%' : '0';
+  }
+  $('#spkTot').textContent = tot ? `모두 ${clockOf(tot)}` : '';
+}
+function setApplied() {
+  const m = M(); const el = $('#applied'); if (!m) { el.innerHTML = ''; return; }
+  const ch = [];
+  if (m.status === 'live') ch.push(`<span class="achip ${m.run.on ? 'bad' : 'warn'}">${icon('clock')}${m.run.on ? '회의 진행 중' : '잠시 멈춤'}</span>`);
+  if (listening) ch.push(`<span class="achip bad">${icon('mic')}받아쓰는 중</span>`);
+  if (m.spk) { const p = byId(m.people, m.spk.pid); if (p) ch.push(`<span class="achip">${icon('users')}${esc(p.name)} 발언 중</span>`); }
+  const over = allActions().filter(x => !x.a.done && x.a.due && dayDiff(x.a.due) < 0).length;
+  if (over) ch.push(`<button class="achip warn" id="overChip">${icon('flag')}기한 지난 할 일 ${over}개</button>`);
+  el.innerHTML = ch.join('');
+  $('#overChip')?.addEventListener('click', () => setTab('todo'));
+}
+
+/* ---------- Capture (typing & voice) ---------- */
+let capKind = 'note';
+function addDecision(text, ag) {
+  const m = M(); if (!m || !text.trim()) return;
+  m.decisions.push({ id: uid(), text: text.trim(), ag: ag ?? (m.run.ag || null), t: Date.now() });
+  touch(); renderDecisions(); renderAgenda(); renderKpis();
+}
+function addAction(text, ag) {
+  const m = M(); if (!m || !text.trim()) return;
+  const names = [...new Set([...m.people.map(p => p.name), ...PPL])];
+  const o = parseOwner(text, names); const d = parseDue(o.text);
+  const a = { id: uid(), text: d.text || o.text || text.trim(), owner: o.owner, due: d.due, done: false, doneAt: 0, ag: ag ?? (m.run.ag || null), t: Date.now() };
+  m.actions.push(a);
+  if (a.owner) rememberPeople([a.owner]);
+  touch(); renderActions(); renderAgenda(); renderKpis(); setApplied();
+  return a;
+}
+function addNote(text) {
+  const m = M(); if (!m || !text.trim()) return;
+  const a = byId(m.agenda, m.run.ag);
+  const line = (m.status === 'live' ? `[${nowHM()}] ` : '') + text.trim();
+  if (a) { a.notes = (a.notes ? a.notes.replace(/\s+$/, '') + '\n' : '') + line; open.add(a.id); renderAgenda(); }
+  else { m.notes = (m.notes ? m.notes.replace(/\s+$/, '') + '\n' : '') + line; $('#mNotes').value = m.notes; }
+  touch();
+}
+function capture(raw, kindOverride) {
+  let t = String(raw || '').trim(); if (!t) return false;
+  let k = kindOverride || capKind;
+  const pre = t.match(/^(결정(?:\s*사항)?|decision|합의)\s*[:：]?\s*/i);
+  const pa = t.match(/^(할\s*일|할일|todo|to-do|액션|action|과제)\s*[:：]?\s*/i);
+  const pn = t.match(/^(메모|note)\s*[:：]\s*/i);
+  if (pre && t.length > pre[0].length) { k = 'dec'; t = t.slice(pre[0].length); }
+  else if (pa && t.length > pa[0].length) { k = 'act'; t = t.slice(pa[0].length); }
+  else if (pn) { k = 'note'; t = t.slice(pn[0].length); }
+  if (!M()) newMeeting(TPLS[0], false);
+  if (k === 'dec') { addDecision(t); toast('결정 사항에 적었어요'); }
+  else if (k === 'act') { const a = addAction(t); toast(`할 일에 적었어요${a?.owner ? ' · ' + a.owner : ''}${a?.due ? ' · ' + dueLabel(a.due) : ''}`); }
+  else { addNote(t); toast(byId(M().agenda, M().run.ag) ? '지금 안건 메모에 적었어요' : '자유 메모에 적었어요'); }
+  return true;
+}
+
+/* ---------- Speech recognition ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const isAndroid = /Android/i.test(navigator.userAgent);
+const LANGS = [['ko-KR', '한국어'], ['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['ja-JP', '日本語'], ['zh-CN', '中文'], ['es-ES', 'Español'], ['fr-FR', 'Français'], ['de-DE', 'Deutsch'], ['vi-VN', 'Tiếng Việt']];
+let rec = null, listening = false, wantOn = false, lastSpeech = 0, errCount = 0, sessionCommitted = '';
+function startRec() {
+  if (!SR) { toast('이 브라우저는 음성 인식을 지원하지 않아요. Chrome, Edge, 삼성 인터넷에서 열어 주세요', { err: true, ms: 6000 }); return; }
+  if (!M()) newMeeting(TPLS[0], false);
+  wantOn = true; errCount = 0; lastSpeech = Date.now(); listening = true;
+  beep(true); wake(true); spawn(); setMicUI();
+}
+function spawn() {
+  const r = new SR();
+  r.lang = S.lang; r.interimResults = true; r.maxAlternatives = 1;
+  r.continuous = !isAndroid;   // Android: short sessions restarted on end are far more stable
+  const done = new Set(); sessionCommitted = '';
+  r.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i], tx = res[0].transcript;
+      if (res.isFinal) {
+        if (done.has(i)) continue; done.add(i);
+        let piece = tx.trim(), prev = sessionCommitted.trim();
+        if (isAndroid && prev) { if (piece.startsWith(prev)) piece = piece.slice(prev.length).trim(); else if (piece === prev) piece = ''; }
+        sessionCommitted = (sessionCommitted + ' ' + piece).trim();
+        if (piece) heard(piece);
+      } else interim += tx;
+    }
+    if (isAndroid && sessionCommitted && interim.trim().startsWith(sessionCommitted)) interim = interim.trim().slice(sessionCommitted.length);
+    showInterim(interim);
+    lastSpeech = Date.now(); errCount = 0;
+  };
+  r.onerror = e => {
+    const er = e.error;
+    if (er === 'no-speech' || er === 'aborted') return;
+    if (er === 'not-allowed' || er === 'service-not-allowed') { wantOn = false; toast(location.protocol === 'file:' ? '파일로 열면 마이크가 막힐 수 있어요. https 주소로 열어 주세요' : '마이크 사용이 막혀 있어요. 주소창의 자물쇠 단추에서 마이크를 허용해 주세요', { err: true, ms: 6000 }); }
+    else if (er === 'network') { errCount++; if (errCount >= 3) { wantOn = false; toast('인터넷에 연결되지 않아 받아쓸 수 없어요', { err: true, ms: 6000 }); } }
+    else if (er === 'audio-capture') { wantOn = false; toast('마이크를 찾지 못했어요', { err: true, ms: 6000 }); }
+    else { errCount++; if (errCount >= 4) { wantOn = false; toast('음성 인식이 멈췄어요: ' + er, { err: true }); } }
+  };
+  r.onend = () => {
+    showInterim('');
+    if (rec !== r) return;
+    if (wantOn) setTimeout(() => { if (wantOn && rec === r) { try { spawn(); } catch { finishRec(); } } }, errCount ? 600 * errCount : 120);
+    else finishRec();
+  };
+  rec = r;
+  try { r.start(); } catch { toast('음성 인식을 시작하지 못했어요', { err: true }); wantOn = false; finishRec(); }
+}
+function stopRec() { wantOn = false; if (rec) { try { rec.stop(); } catch {} } setTimeout(() => { if (listening && !wantOn) finishRec(); }, 1500); }
+function finishRec() { if (!listening) return; listening = false; rec = null; beep(false); wake(false); showInterim(''); setMicUI(); }
+function toggleRec() { listening ? stopRec() : startRec(); }
+function showInterim(t) { const el = $('#interim'); el.innerHTML = listening ? `<span class="dot-live"></span><span>${t ? esc(t) : '듣는 중…'}</span>` : ''; }
+function setMicUI() { const b = $('#micBtn'); b.classList.toggle('on', listening); b.innerHTML = icon(listening ? 'stop' : 'mic'); b.title = listening ? '받아쓰기 멈춤 (F8)' : '받아쓰기 (F8)'; showInterim(''); setApplied(); }
+function heard(text) {
+  const m = M(); if (!m) return;
+  let t = text.trim();
+  if (/^(받아쓰기\s*(그만|멈춰|중지|끝))$/.test(t.replace(/[.?!]$/, ''))) { stopRec(); return; }
+  if (S.voiceCmd) {
+    const d = t.match(/^(결정\s*사항|결정)\s*[:,.]?\s*/), a = t.match(/^(할\s*일|액션)\s*[:,.]?\s*/);
+    if (d && t.length > d[0].length + 1) { addDecision(t.slice(d[0].length)); toast('결정 사항에 적었어요'); return; }
+    if (a && t.length > a[0].length + 1) { const x = addAction(t.slice(a[0].length)); toast(`할 일에 적었어요${x?.owner ? ' · ' + x.owner : ''}`); return; }
+  }
+  const who = m.spk ? (byId(m.people, m.spk.pid)?.name || '') : '';
+  m.trans = m.trans || [];
+  m.trans.push({ id: uid(), t: Date.now(), x: t, who, ag: m.run.ag || null });
+  if (m.trans.length > 5000) m.trans.splice(0, m.trans.length - 5000);
+  if (S.toNote) { const ag = byId(m.agenda, m.run.ag); if (ag) { ag.notes = (ag.notes ? ag.notes.replace(/\s+$/, '') + '\n' : '') + (who ? who + ': ' : '') + t; const ta = $(`[data-ag="${ag.id}"] textarea`); if (ta && document.activeElement !== ta) { ta.value = ag.notes; autoSize(ta); } } }
+  touch(); renderTrans();
+  const sc = $('#meetScroll'); const tl = $('#transcript'); if (sc && tl) { const r = tl.getBoundingClientRect(), sr = sc.getBoundingClientRect(); if (r.bottom < sr.bottom + 200 && r.bottom > sr.top) sc.scrollTop = sc.scrollHeight; }
+}
+
+/* ---------- Meetings: create, switch, series ---------- */
+function newMeeting(tpl, openIt = true) {
+  if (M()?.run.on) pauseRun();
+  const m = blankMeeting(tpl);
+  MS.unshift(m); curId = m.id; store.set('cur', curId); saveMs(true);
+  open.clear(); renderAll();
+  if (openIt) { setTab('meet'); setTimeout(() => $('#mTitle').focus(), 50); }
+  return m;
+}
+function openMeeting(id) {
+  const cur = M(); if (cur && cur.id !== id && cur.run.on) { settle(cur); }
+  curId = id; store.set('cur', id); open.clear(); renderAll(); setTab('meet');
+  const m = M(); if (m?.run.on) wake(true);
+}
+function nextMeeting() {
+  const m = M(); if (!m) return;
+  settle(m);
+  const d = m.next?.date || ymd(addDays(parseYmd(m.date) || new Date(), 7));
+  const n = blankMeeting({ k: m.title, kind: m.kind, a: [] });
+  Object.assign(n, {
+    title: m.title, date: d, start: m.next?.time || m.start, place: m.place, kind: m.kind, goal: '',
+    people: m.people.map(p => ({ id: uid(), name: p.name, role: p.role, st: 'in', talk: 0 })),
+    agenda: m.agenda.map(a => ({ id: uid(), title: a.title, owner: a.owner, min: a.min, used: 0, notes: '', done: false })),
+    prevId: m.id,
+  });
+  const ppl = (pid) => { const p = byId(m.people, pid); return p ? n.people.find(x => x.name === p.name)?.id || '' : ''; };
+  n.host = ppl(m.host); n.scribe = ppl(m.scribe);
+  const left = m.actions.filter(a => !a.done);
+  if (left.length && !n.agenda.some(a => /지난.*할 ?일|지난번 약속|지난 회의 확인/.test(a.title))) n.agenda.unshift({ id: uid(), title: '지난 할 일 확인', owner: '', min: 5, used: 0, notes: '', done: false });
+  MS.unshift(n); curId = n.id; store.set('cur', curId); saveMs(true);
+  open.clear(); renderAll(); setTab('meet');
+  toast(`${fmtDay(d)} 다음 회의를 만들었어요${left.length ? ` · 남은 할 일 ${left.length}개를 이어 봐요` : ''}`);
+}
+async function deleteMeeting() {
+  const m = M(); if (!m) return;
+  if (!(await confirmDlg('이 회의를 지울까요?', `‘${m.title || '제목 없는 회의'}’와 안의 결정, 할 일, 받아쓰기가 모두 지워져요.`, '지우기', true))) return;
+  const i = MS.indexOf(m); MS.splice(i, 1);
+  if (listening) stopRec();
+  curId = MS[0]?.id || null; store.set('cur', curId); saveMs(true);
+  if (!curId) newMeeting(TPLS[0], false);
+  renderAll();
+  toast('회의를 지웠어요', { action: '되돌리기', onAction: () => { MS.splice(i, 0, m); curId = m.id; store.set('cur', curId); saveMs(true); renderAll(); } });
+}
+function openTplDlg() {
+  $('#tplGrid').innerHTML = TPLS.map((t, i) => `<button class="tpl" data-tpl="${i}"><b>${esc(t.k)}</b><small>${esc(t.d)}${t.a.length ? ` · ${t.a.reduce((s, x) => s + x[1], 0)}분` : ''}</small></button>`).join('');
+  const m = M(); const hasAg = m && m.agenda.length;
+  $('#tplH').innerHTML = `새 회의<small>틀을 고르면 안건이 미리 채워져요</small>`;
+  $('#tplPrev').innerHTML = m ? `<div class="sec"><h3>지금 회의에 안건만 넣기</h3><p class="hint">새 회의를 만들지 않고, 고른 틀의 안건을 지금 회의${hasAg ? ' 끝에 더해요' : '에 넣어요'}.</p><div class="chips">${TPLS.slice(1).map((t, i) => `<button class="chip" data-tplin="${i + 1}">${esc(t.k)}</button>`).join('')}</div></div>` : '';
+  $('#tplDlg').showModal();
+}
+
+/* ---------- List tab ---------- */
+let lFilter = 'all';
+function meetingSearchText(m) { return [m.title, m.place, m.goal, m.kind, m.notes, ...m.people.map(p => p.name), ...m.agenda.map(a => a.title + ' ' + a.notes), ...m.decisions.map(d => d.text), ...m.actions.map(a => a.text + ' ' + a.owner)].join(' ').toLowerCase(); }
+function renderList() {
+  const q = $('#lq').value.trim().toLowerCase();
+  let arr = MS.slice();
+  if (lFilter === 'up') arr = arr.filter(m => m.status !== 'done' && m.date >= today());
+  if (lFilter === 'done') arr = arr.filter(m => m.status === 'done');
+  if (lFilter === 'star') arr = arr.filter(m => m.star);
+  if (q) arr = arr.filter(m => meetingSearchText(m).includes(q));
+  arr.sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start) || b.updated - a.updated);
+  const tplHtml = `<div class="grp"><div class="grp-h">새 회의 만들기<span class="grow"></span></div><div class="tpl-grid">${TPLS.map((t, i) => `<button class="tpl" data-tpl="${i}"><b>${esc(t.k)}</b><small>${esc(t.d)}</small></button>`).join('')}</div></div>`;
+  if (!arr.length) { $('#listBody').innerHTML = (q || lFilter !== 'all' ? `<div class="empty"><b>맞는 회의가 없어요</b>다른 말로 찾아보세요.</div>` : '') + tplHtml; return; }
+  const groups = {};
+  for (const m of arr) { const d = parseYmd(m.date) || new Date(m.created); const k = `${d.getFullYear()}년 ${d.getMonth() + 1}월`; (groups[k] = groups[k] || []).push(m); }
+  $('#listBody').innerHTML = Object.entries(groups).map(([k, ms]) => `<div class="grp"><div class="grp-h">${k}<span class="v">${ms.length}</span><span class="grow"></span></div><div class="mgrid">${ms.map(m => {
+    const openA = m.actions.filter(a => !a.done).length; const ppl = m.people.filter(p => p.st !== 'out').length;
+    const st = m.status === 'done' ? '<span class="tagb">끝남</span>' : m.status === 'live' ? '<span class="tagb bad">진행 중</span>' : (m.date < today() ? '<span class="tagb gray">지난 준비</span>' : '<span class="tagb warn">예정</span>');
+    return `<div class="mcard ${m.id === curId ? 'cur' : ''}" role="button" tabindex="0" data-open="${m.id}">
+      <button class="mini star ${m.star ? 'on' : ''}" data-star="${m.id}" title="별표">${icon('star')}</button>
+      <div class="d">${fmtDay(m.date)}${m.start ? ' ' + m.start : ''}</div>
+      <h4>${esc(m.title || '제목 없는 회의')}</h4>
+      <p>${esc(m.goal || m.agenda.map(a => a.title).filter(Boolean).join(' · ') || m.notes || '')}</p>
+      <div class="meta">${st}<span class="tagb gray">${esc(m.kind || '')}</span>${ppl ? `<span class="tagb gray">${ppl}명</span>` : ''}${m.decisions.length ? `<span class="tagb">결정 ${m.decisions.length}</span>` : ''}${m.actions.length ? `<span class="tagb ${openA ? 'warn' : ''}">할 일 ${openA}/${m.actions.length}</span>` : ''}${m.elapsed ? `<span class="tagb gray">${shortDur(m.elapsed)}</span>` : ''}</div>
+    </div>`;
+  }).join('')}</div></div>`).join('') + tplHtml;
+}
+
+/* ---------- Todo tab ---------- */
+let tFilter = 'open';
+function allActions() { const r = []; for (const m of MS) for (const a of m.actions) r.push({ a, m }); return r; }
+function updateTodoCount() { const n = allActions().filter(x => !x.a.done).length; const el = $('#nTodo'); el.textContent = n; el.classList.toggle('warn', allActions().some(x => !x.a.done && x.a.due && dayDiff(x.a.due) < 0)); }
+function renderTodo() {
+  const all = allActions();
+  const owners = [...new Set(all.map(x => x.a.owner).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
+  const sel = $('#tOwner'); const cv = sel.value;
+  sel.innerHTML = `<option value="">모든 사람</option>${owners.map(o => `<option>${esc(o)}</option>`).join('')}<option value="__none">담당 없음</option>`;
+  sel.value = owners.includes(cv) || cv === '__none' ? cv : '';
+  const q = $('#tq').value.trim().toLowerCase(), ow = sel.value;
+  let arr = all.filter(x => (tFilter === 'all' || (tFilter === 'open' ? !x.a.done : x.a.done)) && (!ow || (ow === '__none' ? !x.a.owner : x.a.owner === ow)) && (!q || (x.a.text + ' ' + x.a.owner + ' ' + x.m.title).toLowerCase().includes(q)));
+  if (!arr.length) { $('#todoBody').innerHTML = `<div class="empty"><b>${tFilter === 'done' ? '끝낸 일이 없어요' : '남은 할 일이 없어요'}</b>회의에서 정한 할 일이 여기에 모여요.</div>`; return; }
+  const groups = [['over', '기한 지남'], ['today', '오늘'], ['week', '7일 안'], ['later', '나중'], ['none', '기한 없음'], ['done', '끝낸 일']];
+  const gk = x => x.a.done ? 'done' : !x.a.due ? 'none' : dayDiff(x.a.due) < 0 ? 'over' : dayDiff(x.a.due) === 0 ? 'today' : dayDiff(x.a.due) <= 7 ? 'week' : 'later';
+  arr.sort((p, q2) => (p.a.due || '9999').localeCompare(q2.a.due || '9999') || p.a.t - q2.a.t);
+  const done = arr.filter(x => x.a.done).sort((p, q2) => (q2.a.doneAt || 0) - (p.a.doneAt || 0));
+  const total = all.length, doneN = all.filter(x => x.a.done).length;
+  let html = `<div class="progress"><span>끝낸 일 <b>${doneN}</b> / ${total}</span><div class="bar"><i style="width:${total ? doneN / total * 100 : 0}%"></i></div></div>`;
+  for (const [k, label] of groups) {
+    const items = k === 'done' ? done : arr.filter(x => gk(x) === k);
+    if (!items.length) continue;
+    html += `<div class="grp"><div class="grp-h" ${k === 'over' ? 'style="color:var(--rec)"' : ''}>${label}<span class="v">${items.length}</span><span class="grow"></span></div><div class="rows">${items.map(({ a, m }) => `<div class="ai-row ${a.done ? 'done' : ''}">
+      <button class="ck" data-tdone="${m.id}|${a.id}">${icon('check')}</button>
+      <div class="tx"><b>${esc(a.text)}</b><small><a data-open="${m.id}">${esc(m.title || '제목 없는 회의')}</a> · ${fmtDay(m.date)}${a.done && a.doneAt ? ` · ${fmtDay(ymd(new Date(a.doneAt)))} 끝냄` : ''}</small></div>
+      <div class="r">${a.owner ? `<span class="tagb" style="background:${avColor(a.owner)};color:#fff">${esc(a.owner)}</span>` : ''}<span class="tagb ${a.done ? 'gray' : dueClass(a.due) === 'over' ? 'bad' : dueClass(a.due) === 'soon' ? 'warn' : 'gray'}">${dueLabel(a.due)}</span></div>
+    </div>`).join('')}</div></div>`;
+  }
+  // per person summary
+  const per = {};
+  for (const x of all) { const o = x.a.owner || '담당 없음'; per[o] = per[o] || { open: 0, done: 0 }; x.a.done ? per[o].done++ : per[o].open++; }
+  const ent = Object.entries(per).sort((a, b) => b[1].open - a[1].open).slice(0, 12); const mx = Math.max(1, ...ent.map(e => e[1].open + e[1].done));
+  html += `<div class="grp" style="margin-top:22px"><div class="grp-h">사람별<span class="grow"></span></div><div class="bars2">${ent.map(([n, v]) => `<div class="r"><span>${esc(n)}</span><div class="bar" style="display:flex"><i style="width:${v.done / mx * 100}%;border-radius:8px 0 0 8px"></i><i style="width:${v.open / mx * 100}%;background:var(--clay);border-radius:0 8px 8px 0"></i></div><span>${v.open}/${v.open + v.done}</span></div>`).join('')}</div><p class="hint" style="margin-top:8px;font-size:11.5px;color:var(--faint)">초록은 끝낸 일, 갈색은 남은 일이에요.</p></div>`;
+  $('#todoBody').innerHTML = html;
+}
+function todoCsv() {
+  const rows = [['할 일', '담당', '기한', '상태', '회의', '회의 날짜', '끝낸 날']];
+  for (const { a, m } of allActions()) rows.push([a.text, a.owner, a.due, a.done ? '끝냄' : '남음', m.title, m.date, a.doneAt ? ymd(new Date(a.doneAt)) : '']);
+  return '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+}
+
+/* ---------- Minutes ---------- */
+function pName(m, pid) { return byId(m.people, pid)?.name || ''; }
+function minutesData(m) {
+  const pres = m.people.filter(p => p.st === 'in'), late = m.people.filter(p => p.st === 'late'), out = m.people.filter(p => p.st === 'out');
+  const timeStr = [m.start, m.end].filter(Boolean).join('–');
+  const actual = m.elapsed ? ` (실제 ${shortDur(totUsed(m))})` : '';
+  const prev = m.prevId && MS.find(x => x.id === m.prevId);
+  return { pres, late, out, timeStr, actual, prev };
+}
+function minutesMd(m, o = S.min) {
+  const d = minutesData(m); const L = [];
+  L.push(`# ${m.title || '회의록'}`); L.push('');
+  if (S.org) L.push(`${S.org}`, '');
+  L.push(`- 일시: ${fmtDay(m.date, true)}${d.timeStr ? ' ' + d.timeStr : ''}${d.actual}`);
+  if (m.place) L.push(`- 장소: ${m.place}`);
+  if (m.kind) L.push(`- 종류: ${m.kind}`);
+  if (m.host || m.scribe) L.push(`- 진행: ${pName(m, m.host) || '—'} / 기록: ${pName(m, m.scribe) || '—'}`);
+  if (m.people.length) {
+    L.push(`- 참석 (${d.pres.length + d.late.length}명): ${[...d.pres.map(p => p.name + (p.role ? `(${p.role})` : '')), ...d.late.map(p => p.name + ' (지각)')].join(', ') || '—'}`);
+    if (d.out.length) L.push(`- 불참: ${d.out.map(p => p.name).join(', ')}`);
+  }
+  if (m.goal) L.push(`- 목적: ${m.goal}`);
+  L.push('');
+  if (d.prev && d.prev.actions.length) {
+    L.push('## 지난 할 일 점검', '');
+    d.prev.actions.forEach(a => L.push(`- [${a.done ? 'x' : ' '}] ${a.text}${a.owner ? ` — ${a.owner}` : ''}${a.due ? ` (${a.due})` : ''}`));
+    L.push('');
+  }
+  if (m.agenda.length) {
+    L.push('## 안건', '');
+    m.agenda.forEach((a, i) => {
+      const tm = o.time && (a.min || a.used) ? ` _(${a.min ? '계획 ' + a.min + '분' : ''}${a.min && a.used ? ' / ' : ''}${a.used ? '실제 ' + shortDur(agUsed(m, a)) : ''})_` : '';
+      L.push(`### ${i + 1}. ${a.title || '안건'}${a.owner ? ` — ${a.owner}` : ''}${tm}`);
+      if (a.notes.trim()) L.push('', ...a.notes.trim().split('\n').map(l => /^\s*[-*]/.test(l) ? l : `- ${l}`));
+      const ds = m.decisions.filter(x => x.ag === a.id), as = m.actions.filter(x => x.ag === a.id);
+      ds.forEach(x => L.push(`- **결정:** ${x.text}`));
+      as.forEach(x => L.push(`- **할 일:** ${x.text}${x.owner ? ` (${x.owner}` : ''}${x.due ? `${x.owner ? ', ' : ' ('}${x.due}` : ''}${x.owner || x.due ? ')' : ''}`));
+      L.push('');
+    });
+  }
+  if (m.decisions.length) { L.push('## 결정 사항', ''); m.decisions.forEach((x, i) => L.push(`${i + 1}. ${x.text}`)); L.push(''); }
+  if (m.actions.length) {
+    L.push('## 할 일', '', '| | 할 일 | 담당 | 기한 |', '|---|---|---|---|');
+    m.actions.forEach(x => L.push(`| ${x.done ? '✔' : '☐'} | ${x.text.replace(/\|/g, '/').replace(/\n/g, ' ')} | ${x.owner || '—'} | ${x.due || '—'} |`));
+    L.push('');
+  }
+  if (m.notes.trim()) { L.push('## 메모', '', m.notes.trim(), ''); }
+  if (m.next?.date) { L.push('## 다음 회의', '', `- ${fmtDay(m.next.date, true)}${m.next.time ? ' ' + m.next.time : ''}`, ''); }
+  const talk = m.people.filter(p => talkOf(m, p) > 0);
+  if (o.talk && talk.length) {
+    const tot = talk.reduce((s, p) => s + talkOf(m, p), 0);
+    L.push('## 발언 시간', ''); talk.sort((a, b) => talkOf(m, b) - talkOf(m, a)).forEach(p => L.push(`- ${p.name}: ${clockOf(talkOf(m, p))} (${Math.round(talkOf(m, p) / tot * 100)}%)`)); L.push('');
+  }
+  if (o.trans && m.trans?.length) { L.push('## 받아쓰기 기록', ''); m.trans.forEach(x => L.push(`- [${hm(x.t)}]${x.who ? ' ' + x.who + ':' : ''} ${x.x}`)); L.push(''); }
+  L.push(`---`, `작성: Meetinger · ${fmtDay(today(), true)}`);
+  return L.join('\n');
+}
+function minutesTxt(m) {
+  return minutesMd(m).replace(/^### /gm, '').replace(/^## (.*)$/gm, (s, t) => `■ ${t}`).replace(/^# (.*)$/m, (s, t) => `${t}\n${'='.repeat(Math.min(40, t.length * 2))}`)
+    .replace(/\*\*(.+?)\*\*/g, '$1').replace(/_\((.+?)\)_/g, '($1)').replace(/^\|---.*$/gm, '').replace(/^\| (.*) \|$/gm, (s, t) => '  ' + t.split(' | ').join('  ·  ')).replace(/^---$/m, '');
+}
+function minutesHtml(m, o = S.min) {
+  const d = minutesData(m);
+  const meta = [['일시', `${fmtDay(m.date, true)}${d.timeStr ? ' ' + d.timeStr : ''}${d.actual}`], m.place && ['장소', m.place], m.kind && ['종류', m.kind],
+    (m.host || m.scribe) && ['진행 · 기록', `${pName(m, m.host) || '—'} · ${pName(m, m.scribe) || '—'}`],
+    m.people.length && ['참석', `${[...d.pres.map(p => esc(p.name) + (p.role ? ` <span class="dim">${esc(p.role)}</span>` : '')), ...d.late.map(p => esc(p.name) + ' <span class="dim">(지각)</span>')].join(', ') || '—'}`],
+    d.out.length && ['불참', d.out.map(p => esc(p.name)).join(', ')], m.goal && ['목적', esc(m.goal)]].filter(Boolean);
+  let h = `${S.org ? `<div class="dim" style="font-size:12px;font-weight:700;letter-spacing:.04em">${esc(S.org)}</div>` : ''}<h1>${esc(m.title || '회의록')}</h1>
+    <table class="meta">${meta.map(([k, v], i) => `<tr><td>${k}</td><td>${i < 4 && k !== '참석' ? esc(v) : v}</td></tr>`).join('')}</table>`;
+  if (d.prev && d.prev.actions.length) h += `<h2>지난 할 일 점검</h2><ul>${d.prev.actions.map(a => `<li>${a.done ? '<span class="chk">✔</span>' : '☐'} ${esc(a.text)}${a.owner ? ` <span class="dim">— ${esc(a.owner)}</span>` : ''}</li>`).join('')}</ul>`;
+  if (m.agenda.length) {
+    h += `<h2>안건</h2>` + m.agenda.map((a, i) => {
+      const tm = o.time && (a.min || a.used) ? ` <span class="dim" style="font-weight:500;font-size:12px">${a.min ? '계획 ' + a.min + '분' : ''}${a.min && a.used ? ' · ' : ''}${a.used ? '실제 ' + shortDur(agUsed(m, a)) : ''}</span>` : '';
+      const ds = m.decisions.filter(x => x.ag === a.id), as = m.actions.filter(x => x.ag === a.id);
+      return `<h3>${i + 1}. ${esc(a.title || '안건')}${a.owner ? ` <span class="dim" style="font-weight:500">— ${esc(a.owner)}</span>` : ''}${tm}</h3>${a.notes.trim() ? `<div class="memo">${esc(a.notes.trim())}</div>` : ''}${ds.length || as.length ? `<ul>${ds.map(x => `<li><b>결정</b> ${esc(x.text)}</li>`).join('')}${as.map(x => `<li><b>할 일</b> ${esc(x.text)}${x.owner || x.due ? ` <span class="dim">(${[x.owner, x.due].filter(Boolean).map(esc).join(', ')})</span>` : ''}</li>`).join('')}</ul>` : ''}`;
+    }).join('');
+  }
+  if (m.decisions.length) h += `<h2>결정 사항</h2><ol>${m.decisions.map(x => `<li>${esc(x.text)}</li>`).join('')}</ol>`;
+  if (m.actions.length) h += `<h2>할 일</h2><table><tr><th style="width:28px"></th><th>할 일</th><th style="width:110px">담당</th><th style="width:110px">기한</th></tr>${m.actions.map(x => `<tr><td>${x.done ? '<span class="chk">✔</span>' : '☐'}</td><td>${esc(x.text)}</td><td>${esc(x.owner || '—')}</td><td>${x.due ? esc(x.due) : '—'}</td></tr>`).join('')}</table>`;
+  if (m.notes.trim()) h += `<h2>메모</h2><div class="memo">${esc(m.notes.trim())}</div>`;
+  if (m.next?.date) h += `<h2>다음 회의</h2><p>${fmtDay(m.next.date, true)}${m.next.time ? ' ' + esc(m.next.time) : ''}</p>`;
+  const talk = m.people.filter(p => talkOf(m, p) > 0);
+  if (o.talk && talk.length) { const tot = talk.reduce((s, p) => s + talkOf(m, p), 0); h += `<h2>발언 시간</h2><table>${talk.sort((a, b) => talkOf(m, b) - talkOf(m, a)).map(p => `<tr><td style="width:120px">${esc(p.name)}</td><td><div style="height:8px;border-radius:8px;background:#E8EFE8;width:${Math.round(talkOf(m, p) / tot * 100)}%;min-width:4px;background:#244D3A"></div></td><td style="width:120px;text-align:right">${clockOf(talkOf(m, p))} · ${Math.round(talkOf(m, p) / tot * 100)}%</td></tr>`).join('')}</table>`; }
+  if (o.trans && m.trans?.length) h += `<h2>받아쓰기 기록</h2><table>${m.trans.map(x => `<tr><td style="width:56px" class="dim">${hm(x.t)}</td><td style="width:80px">${esc(x.who || '')}</td><td>${esc(x.x)}</td></tr>`).join('')}</table>`;
+  if (!m.agenda.length && !m.decisions.length && !m.actions.length && !m.notes.trim() && !m.trans?.length) h += `<p class="dim" style="margin-top:20px">아직 적은 내용이 없어요. 회의 탭에서 안건, 결정, 할 일을 적으면 여기에 회의록이 만들어져요.</p>`;
+  return h;
+}
+const DOC_CSS = `body{font-family:"Wanted Sans Variable","Wanted Sans",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1C2824;max-width:780px;margin:32px auto;padding:0 20px;line-height:1.75;font-size:14px;word-break:keep-all}h1{font-family:"MaruBuri","Batang",serif;color:#244D3A;font-size:26px;margin:0 0 6px}h2{font-family:"MaruBuri","Batang",serif;color:#244D3A;font-size:17px;margin:24px 0 8px;padding-bottom:6px;border-bottom:1px solid #E3DCCB}h3{font-size:14.5px;margin:14px 0 4px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #F0EADD;padding:6px 8px;text-align:left;vertical-align:top}th{color:#5E665F;font-size:12px;background:#FFFDF8}.meta td:first-child{width:90px;color:#5E665F;font-weight:600}.memo{white-space:pre-wrap;color:#33403A;margin:2px 0 6px}.dim{color:#9A9F95}.chk{color:#244D3A;font-weight:700}ul,ol{margin:4px 0;padding-left:22px}`;
+function minutesDoc(m) { return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(m.title || '회의록')}</title><style>${DOC_CSS}</style></head><body>${minutesHtml(m)}</body></html>`; }
+function renderMinutes() {
+  const m = M(); if (!m) return;
+  segPress();
+  $('#minDoc').innerHTML = `<div class="doc">${minutesHtml(m)}</div>`;
+}
+function segPress() { $$('#minOpts button').forEach(b => b.setAttribute('aria-pressed', String(!!S.min[b.dataset.v]))); }
+function icsEsc(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
+function icsStamp(d = new Date()) { return `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}${pad2(d.getUTCSeconds())}Z`; }
+function icsWrap(events) { return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//outgrid//Meetinger//KO', 'CALSCALE:GREGORIAN', ...events, 'END:VCALENDAR'].join('\r\n'); }
+function nextIcs(m) {
+  const d = m.next?.date; if (!d) return null;
+  const [y, mo, da] = d.split('-'); const t = (m.next.time || m.start || '10:00').split(':');
+  const st = new Date(+y, mo - 1, +da, +t[0], +t[1]); const en = new Date(st.getTime() + Math.max(30, planMin(m) || 60) * 60000);
+  const loc = x => `${x.getFullYear()}${pad2(x.getMonth() + 1)}${pad2(x.getDate())}T${pad2(x.getHours())}${pad2(x.getMinutes())}00`;
+  const open = m.actions.filter(a => !a.done);
+  return icsWrap(['BEGIN:VEVENT', `UID:${m.id}-next@meetinger`, `DTSTAMP:${icsStamp()}`, `DTSTART:${loc(st)}`, `DTEND:${loc(en)}`, `SUMMARY:${icsEsc(m.title || '회의')}`, m.place ? `LOCATION:${icsEsc(m.place)}` : '', `DESCRIPTION:${icsEsc((open.length ? '남은 할 일\n' + open.map(a => '- ' + a.text + (a.owner ? ' (' + a.owner + ')' : '')).join('\n') : ''))}`, 'END:VEVENT'].filter(Boolean));
+}
+function actionsIcs(m) {
+  const ev = m.actions.filter(a => a.due && !a.done).map(a => { const d = a.due.replace(/-/g, ''); const nx = ymd(addDays(parseYmd(a.due), 1)).replace(/-/g, '');
+    return ['BEGIN:VEVENT', `UID:${a.id}@meetinger`, `DTSTAMP:${icsStamp()}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${nx}`, `SUMMARY:${icsEsc('할 일: ' + a.text + (a.owner ? ' (' + a.owner + ')' : ''))}`, `DESCRIPTION:${icsEsc((m.title || '회의') + ' · ' + m.date)}`, 'END:VEVENT'].join('\r\n'); });
+  return ev.length ? icsWrap(ev) : null;
+}
+async function doExport(kind) {
+  const m = M(); if (!m) return; settle(m);
+  const base = fileSafe(`${m.date} ${m.title || '회의록'}`);
+  if (kind === 'md') download(base + '.md', minutesMd(m), 'text/markdown;charset=utf-8');
+  else if (kind === 'txt') download(base + '.txt', minutesTxt(m), 'text/plain;charset=utf-8');
+  else if (kind === 'html') download(base + '.html', minutesDoc(m), 'text/html;charset=utf-8');
+  else if (kind === 'doc') download(base + '.doc', `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(m.title)}</title><style>${DOC_CSS}</style></head><body>${minutesHtml(m)}</body></html>`, 'application/msword');
+  else if (kind === 'print') { $('#expDlg').close(); printMinutes(); return; }
+  else if (kind === 'share') {
+    const text = minutesTxt(m);
+    if (navigator.share) { try { await navigator.share({ title: m.title || '회의록', text }); } catch {} }
+    else { await copyText(text); toast('공유를 지원하지 않아 회의록을 복사했어요'); }
+  }
+  else if (kind === 'csv') {
+    const rows = [['할 일', '담당', '기한', '상태', '안건']].concat(m.actions.map(a => [a.text, a.owner, a.due, a.done ? '끝냄' : '남음', agName(m, a.ag)]));
+    download(base + ' 할 일.csv', '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+  }
+  else if (kind === 'ics') { const ics = actionsIcs(m); if (!ics) { toast('기한이 있는 남은 할 일이 없어요'); return; } download(base + ' 할 일.ics', ics, 'text/calendar;charset=utf-8'); }
+  else if (kind === 'json') download(base + '.json', JSON.stringify({ app: 'meetinger', v: 1, meeting: m }, null, 1), 'application/json');
+  else if (kind === 'mail') mailMinutes();
+  if (!['share', 'mail'].includes(kind)) toast('파일을 받았어요');
+}
+function mailMinutes() {
+  const m = M(); if (!m) return;
+  let body = minutesTxt(m); const subj = `[회의록] ${m.title || ''} ${m.date}`.trim();
+  if (body.length > 1800) { copyText(body); body = body.slice(0, 1700) + '\n\n… (전체 회의록은 클립보드에 복사돼 있어요. 붙여 넣어 주세요)'; toast('회의록이 길어서 전체를 복사해 두었어요'); }
+  location.href = `mailto:?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+}
+function printMinutes() { const m = M(); if (!m) return; settle(m); $('#printArea').innerHTML = `<div class="doc">${minutesHtml(m)}</div>`; setTimeout(() => window.print(), 50); }
+
+/* ---------- Tabs, present mode ---------- */
+function setTab(t) {
+  tab = t;
+  $$('#tabs .tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  $('#vMeet').hidden = t !== 'meet'; $('#vMinutes').hidden = t !== 'minutes'; $('#vList').hidden = t !== 'list'; $('#vTodo').hidden = t !== 'todo';
+  if (t === 'minutes') renderMinutes(); if (t === 'list') renderList(); if (t === 'todo') renderTodo();
+  if (t === 'meet') { renderMeet(); }
+}
+function setPresent(on) { document.body.classList.toggle('present', on); if (on) { $('#side').classList.remove('closed'); try { document.documentElement.requestFullscreen?.(); } catch {} } else if (document.fullscreenElement) { try { document.exitFullscreen(); } catch {} } }
+
+function renderAll() { renderMeet(); renderSide(); setApplied(); updateTodoCount(); if (tab === 'list') renderList(); if (tab === 'todo') renderTodo(); if (tab === 'minutes') renderMinutes(); }
+
+/* ---------- Settings dialog ---------- */
+function renderSettings() {
+  $('#oChime').checked = S.chime; $('#oAuto').checked = S.auto; $('#oWake').checked = S.wake; $('#oToNote').checked = S.toNote; $('#oVoiceCmd').checked = S.voiceCmd;
+  $('#oLang').innerHTML = LANGS.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join(''); $('#oLang').value = S.lang;
+  $('#sOrg').value = S.org; $('#sDur').value = S.dur;
+  $('#side').classList.toggle('closed', !!S.sideClosed && window.innerWidth < 1000);
+}
+function renderPplList() {
+  $('#pplN').textContent = PPL.length ? PPL.length + '명' : '';
+  $('#pplList').innerHTML = PPL.length ? PPL.map((n, i) => `<span class="chip">${esc(n)}<button class="x" data-rmppl="${i}" title="빼기">${icon('x')}</button></span>`).join('') : '<span class="hint" style="font-size:12.5px;color:var(--faint)">아직 없어요</span>';
+}
+
+/* ---------- Events ---------- */
+function bind() {
+  $$('#tabs .tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  $$('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+  $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+  $('#newBtn').onclick = openTplDlg; $('#newBtn2').onclick = openTplDlg; $('#tplBtn').onclick = openTplDlg;
+  $('#helpBtn').onclick = () => $('#helpDlg').showModal();
+  $('#setBtn').onclick = () => { renderPplList(); $('#setDlg').showModal(); };
+  $('#tplGrid').addEventListener('click', e => { const b = e.target.closest('[data-tpl]'); if (!b) return; $('#tplDlg').close(); newMeeting(TPLS[+b.dataset.tpl]); });
+  $('#tplPrev').addEventListener('click', e => {
+    const b = e.target.closest('[data-tplin]'); if (!b) return; const m = M(); const t = TPLS[+b.dataset.tplin];
+    t.a.forEach(([x, min]) => m.agenda.push({ id: uid(), title: x, owner: '', min, used: 0, notes: '', done: false }));
+    if (!m.title) m.title = t.k; if (m.kind === '임시 회의') m.kind = t.kind;
+    touch(); $('#tplDlg').close(); renderMeet(); renderSide(); toast(`‘${t.k}’ 안건 ${t.a.length}개를 넣었어요`);
+  });
+  // meeting meta fields
+  const metaMap = { mTitle: 'title', mDate: 'date', mStart: 'start', mEnd: 'end', mPlace: 'place', mKind: 'kind', mGoal: 'goal', mNotes: 'notes' };
+  for (const [id, f] of Object.entries(metaMap)) $('#' + id).addEventListener('input', e => { const m = M(); if (!m) return; m[f] = e.target.value; touch(); });
+  $('#mKind').addEventListener('change', e => { const m = M(); m.kind = e.target.value; touch(); });
+  ['nDate', 'nTime'].forEach(id => $('#' + id).addEventListener('change', e => { const m = M(); m.next = m.next || {}; m.next[id === 'nDate' ? 'date' : 'time'] = e.target.value; touch(); }));
+  $('#mHost').addEventListener('change', e => { M().host = e.target.value; touch(); });
+  $('#mScribe').addEventListener('change', e => { M().scribe = e.target.value; touch(); });
+  $('#icsBtn').onclick = () => { const m = M(); const ics = nextIcs(m); if (!ics) { toast('다음 회의 날짜를 먼저 골라 주세요'); $('#nDate').focus(); return; } download(fileSafe(`${m.next.date} ${m.title || '회의'}`) + '.ics', ics, 'text/calendar;charset=utf-8'); toast('캘린더 파일을 받았어요. 열면 일정에 더해져요'); };
+  // people
+  $('#people').addEventListener('click', e => {
+    const m = M();
+    const cyc = e.target.closest('[data-cyc]'); if (cyc) { const p = byId(m.people, cyc.dataset.cyc); p.st = { in: 'late', late: 'out', out: 'in' }[p.st || 'in']; if (p.st === 'out' && m.spk?.pid === p.id) { settle(m); m.spk = null; } touch(); renderPeople(); renderKpis(); return; }
+    const rm = e.target.closest('[data-rmp]'); if (rm) { const i = m.people.findIndex(p => p.id === rm.dataset.rmp); const [p] = m.people.splice(i, 1); if (m.spk?.pid === p.id) m.spk = null; touch(); renderPeople(); renderKpis(); toast(`${p.name} 님을 뺐어요`, { action: '되돌리기', onAction: () => { m.people.splice(i, 0, p); touch(); renderPeople(); renderKpis(); } }); return; }
+    if (e.target.closest('#pAdd')) addPeople($('#pIn').value);
+  });
+  $('#people').addEventListener('keydown', e => { if (e.target.id === 'pIn' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addPeople(e.target.value); } });
+  $('#people').addEventListener('change', e => { if (e.target.id === 'pIn' && PPL.includes(e.target.value)) addPeople(e.target.value); });
+  $('#pAllBtn').onclick = () => { const m = M(); m.people.forEach(p => p.st = 'in'); touch(); renderPeople(); renderKpis(); };
+  // agenda
+  $('#agAddBtn').onclick = () => addAgenda();
+  const ag = $('#agenda');
+  ag.addEventListener('input', e => {
+    const row = e.target.closest('[data-ag]'); const f = e.target.dataset.f; if (!row || !f) return;
+    const m = M(), a = byId(m.agenda, row.dataset.ag);
+    a[f] = f === 'min' ? Math.max(0, Math.min(600, +e.target.value || 0)) : e.target.value;
+    if (f === 'notes') autoSize(e.target);
+    if (f === 'min') { renderAgendaTimes(); renderClock(); $('#agSum').textContent = `${m.agenda.length}개 · 계획 ${minOf(planMin(m) * 60000)}`; }
+    if (f === 'title' && a.id === m.run.ag) renderClock();
+    touch();
+  });
+  ag.addEventListener('change', e => { if (e.target.dataset.f === 'owner' && e.target.value) rememberPeople([e.target.value.trim()]); });
+  ag.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    const row = e.target.closest('[data-ag]'); if (!row) return;
+    if (e.key === 'Enter' && e.target.classList.contains('t')) { e.preventDefault(); addAgenda('', true, row.dataset.ag); }
+    if (e.key === 'Backspace' && e.target.classList.contains('t') && !e.target.value) { const m = M(); const i = m.agenda.findIndex(a => a.id === row.dataset.ag); if (m.agenda[i].notes || m.agenda[i].used) return; e.preventDefault(); m.agenda.splice(i, 1); touch(); renderAgenda(); renderSide(); const p = m.agenda[Math.max(0, i - 1)]; p && setTimeout(() => { const el = $(`[data-ag="${p.id}"] .t`); el?.focus(); }, 0); }
+  });
+  ag.addEventListener('click', e => {
+    const m = M(); let b;
+    if ((b = e.target.closest('[data-go]'))) { goAgenda(b.dataset.go); if (!m.run.on && m.status !== 'done') toast('‘회의 시작’을 누르면 이 안건부터 시간을 재요'); return; }
+    if ((b = e.target.closest('[data-tog]'))) { const id = b.dataset.tog; open.has(id) ? open.delete(id) : open.add(id); if (m.run.ag === id && open.has(id) === false) { /* current always open */ } renderAgenda(); return; }
+    if ((b = e.target.closest('[data-agdone]'))) { const a = byId(m.agenda, b.dataset.agdone); settle(m); a.done = !a.done; touch(); renderAgenda(); renderSide(); return; }
+    if ((b = e.target.closest('[data-agup]')) || (b = e.target.closest('[data-agdn]'))) { const id = b.dataset.agup || b.dataset.agdn; const i = m.agenda.findIndex(a => a.id === id); const j = b.dataset.agup ? i - 1 : i + 1; if (j < 0 || j >= m.agenda.length) return; [m.agenda[i], m.agenda[j]] = [m.agenda[j], m.agenda[i]]; touch(); renderAgenda(); renderSide(); return; }
+    if ((b = e.target.closest('[data-agdel]'))) {
+      const i = m.agenda.findIndex(a => a.id === b.dataset.agdel); settle(m); const [a] = m.agenda.splice(i, 1); if (m.run.ag === a.id) m.run.ag = (m.agenda[i] || m.agenda[i - 1] || {}).id || null;
+      touch(); renderAgenda(); renderSide(); toast('안건을 지웠어요', { action: '되돌리기', onAction: () => { m.agenda.splice(i, 0, a); touch(); renderAgenda(); renderSide(); } });
+    }
+  });
+  // decisions
+  $('#dAddBtn').onclick = () => { const m = M(); const d = { id: uid(), text: '', ag: m.run.ag || null, t: Date.now() }; m.decisions.push(d); touch(); renderDecisions(); renderKpis(); setTimeout(() => $(`[data-dec="${d.id}"] textarea`)?.focus(), 0); };
+  $('#decisions').addEventListener('input', e => { const row = e.target.closest('[data-dec]'); if (!row) return; byId(M().decisions, row.dataset.dec).text = e.target.value; autoSize(e.target); touch(); });
+  $('#decisions').addEventListener('focusout', e => { const row = e.target.closest('[data-dec]'); if (!row) return; const m = M(); const d = byId(m.decisions, row.dataset.dec); if (d && !d.text.trim()) { m.decisions = m.decisions.filter(x => x !== d); touch(); setTimeout(() => { renderDecisions(); renderKpis(); }, 0); } });
+  $('#decisions').addEventListener('click', e => {
+    const m = M(); let b;
+    if ((b = e.target.closest('[data-ddel]'))) { const i = m.decisions.findIndex(d => d.id === b.dataset.ddel); const [d] = m.decisions.splice(i, 1); touch(); renderDecisions(); renderAgenda(); renderKpis(); toast('결정을 지웠어요', { action: '되돌리기', onAction: () => { m.decisions.splice(i, 0, d); touch(); renderDecisions(); renderAgenda(); renderKpis(); } }); }
+    if ((b = e.target.closest('[data-d2a]'))) { const d = byId(m.decisions, b.dataset.d2a); const a = addAction(d.text, d.ag); toast('할 일로 만들었어요. 담당과 기한을 골라 주세요'); setTimeout(() => $(`[data-act="${a.id}"] textarea`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50); }
+  });
+  // actions
+  $('#aAddBtn').onclick = () => { const m = M(); const a = { id: uid(), text: '', owner: '', due: '', done: false, doneAt: 0, ag: m.run.ag || null, t: Date.now() }; m.actions.push(a); touch(); renderActions(); renderKpis(); setTimeout(() => $(`[data-act="${a.id}"] textarea`)?.focus(), 0); };
+  const ac = $('#actions');
+  ac.addEventListener('input', e => { const row = e.target.closest('[data-act]'); if (!row || e.target.dataset.f !== 'text') return; byId(M().actions, row.dataset.act).text = e.target.value; autoSize(e.target); touch(); });
+  ac.addEventListener('change', async e => {
+    const row = e.target.closest('[data-act]'); if (!row) return; const m = M(); const a = byId(m.actions, row.dataset.act); const f = e.target.dataset.f;
+    if (f === 'owner') {
+      if (e.target.value === '__new') { const n = prompt('담당할 사람 이름'); if (n && n.trim()) { a.owner = n.trim(); rememberPeople([a.owner]); } }
+      else a.owner = e.target.value;
+      touch(); renderActions(); updateTodoCount();
+    }
+    if (f === 'due') { a.due = e.target.value; touch(); renderActions(); setApplied(); }
+  });
+  ac.addEventListener('focusout', e => { const row = e.target.closest('[data-act]'); if (!row || e.target.dataset.f !== 'text') return; const m = M(); const a = byId(m.actions, row.dataset.act); if (a && !a.text.trim() && !a.owner && !a.due) { m.actions = m.actions.filter(x => x !== a); touch(); setTimeout(() => { renderActions(); renderKpis(); }, 0); } });
+  ac.addEventListener('click', e => {
+    const m = M(); let b;
+    if ((b = e.target.closest('[data-adone]'))) { const a = byId(m.actions, b.dataset.adone); a.done = !a.done; a.doneAt = a.done ? Date.now() : 0; touch(); renderActions(); setApplied(); return; }
+    if ((b = e.target.closest('[data-adel]'))) { const i = m.actions.findIndex(a => a.id === b.dataset.adel); const [a] = m.actions.splice(i, 1); touch(); renderActions(); renderAgenda(); renderKpis(); setApplied(); toast('할 일을 지웠어요', { action: '되돌리기', onAction: () => { m.actions.splice(i, 0, a); touch(); renderActions(); renderAgenda(); renderKpis(); } }); }
+  });
+  // transcript
+  $('#transcript').addEventListener('click', e => {
+    const b = e.target.closest('[data-tr2]'); if (!b) return; const m = M(); const row = b.closest('[data-tr]'); const x = byId(m.trans, row.dataset.tr); if (!x) return;
+    const k = b.dataset.tr2;
+    if (k === 'del') { m.trans = m.trans.filter(y => y !== x); touch(); renderTrans(); return; }
+    if (k === 'dec') { addDecision(x.x, x.ag); toast('결정 사항에 옮겼어요'); }
+    if (k === 'act') { const a = addAction(x.x, x.ag); toast(`할 일에 옮겼어요${a?.owner ? ' · ' + a.owner : ''}`); }
+    if (k === 'note') { const a = byId(m.agenda, x.ag) || byId(m.agenda, m.run.ag); const line = (x.who ? x.who + ': ' : '') + x.x; if (a) { a.notes = (a.notes ? a.notes.replace(/\s+$/, '') + '\n' : '') + line; open.add(a.id); renderAgenda(); } else { m.notes = (m.notes ? m.notes + '\n' : '') + line; $('#mNotes').value = m.notes; } touch(); toast('메모로 옮겼어요'); }
+  });
+  $('#trClear').onclick = async () => { const m = M(); if (!(await confirmDlg('받아쓰기 기록을 비울까요?', `${m.trans.length}줄이 지워져요. 결정·할 일·메모로 옮긴 것은 남아요.`, '비우기', true))) return; m.trans = []; touch(); renderTrans(); };
+  // capture
+  $('#capKind').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; capKind = b.dataset.v; segSet($('#capKind'), capKind); $('#capIn').placeholder = { note: '메모를 적고 Enter · 지금 안건 메모에 들어가요', dec: '정한 내용을 적고 Enter', act: '할 일 · @이름 · 기한(금요일, 12/20)을 적고 Enter' }[capKind]; $('#capIn').focus(); });
+  $('#capIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (capture(e.target.value)) e.target.value = ''; } });
+  $('#capSend').onclick = () => { if (capture($('#capIn').value)) $('#capIn').value = ''; $('#capIn').focus(); };
+  $('#micBtn').onclick = toggleRec;
+  // side
+  $('#runBtn').onclick = toggleRun; $('#nextBtn').onclick = nextAgenda; $('#prevBtn').onclick = prevAgenda;
+  $('#endBtn').onclick = endMeeting; $('#resetBtn').onclick = resetTimes;
+  $('#presentBtn').onclick = () => setPresent(true); $('#presentExit').onclick = () => setPresent(false);
+  $('#spk').addEventListener('click', e => { const b = e.target.closest('[data-spk]'); if (b) setSpeaker(b.dataset.spk); });
+  $('#openPrev').addEventListener('change', e => { const id = e.target.dataset.prevdone; if (!id) return; const prev = MS.find(x => x.id === M().prevId); const a = byId(prev?.actions, id); if (a) { a.done = e.target.checked; a.doneAt = a.done ? Date.now() : 0; saveMs(); setTimeout(() => { renderKpis(); updateTodoCount(); setApplied(); }, 600); } });
+  $('#moreBtn').onclick = () => { const on = $('#side').classList.toggle('more'); $('#moreBtn').textContent = on ? '접기' : '진행 설정 · 이 회의 보기'; };
+  $('#sideToggle').onclick = () => { const c = $('#side').classList.toggle('closed'); S.sideClosed = c; saveS(); };
+  const sw = { oChime: 'chime', oAuto: 'auto', oWake: 'wake', oToNote: 'toNote', oVoiceCmd: 'voiceCmd' };
+  for (const [id, k] of Object.entries(sw)) $('#' + id).addEventListener('change', e => { S[k] = e.target.checked; saveS(); if (k === 'wake') wake(S.wake && !!(M()?.run.on || listening)); });
+  $('#oLang').addEventListener('change', e => { S.lang = e.target.value; saveS(); if (listening) { try { rec.onend = null; rec.abort(); } catch {} spawn(); } });
+  // top tools
+  $('#nextMtgBtn').onclick = nextMeeting; $('#delBtn').onclick = deleteMeeting;
+  $('#expBtn').onclick = () => { $('#expSub').textContent = M()?.title || ''; $('#expDlg').showModal(); };
+  $('#minExp').onclick = () => { $('#expSub').textContent = M()?.title || ''; $('#expDlg').showModal(); };
+  $('#expDlg').addEventListener('click', e => { const b = e.target.closest('[data-exp]'); if (b) doExport(b.dataset.exp); });
+  $('#minOpts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.min[b.dataset.v] = !S.min[b.dataset.v]; saveS(); renderMinutes(); });
+  $('#minCopy').onclick = async () => { const m = M(); settle(m); toast((await copyText(minutesTxt(m))) ? '회의록을 복사했어요' : '복사하지 못했어요', { err: false }); };
+  $('#minMail').onclick = mailMinutes; $('#minPrint').onclick = printMinutes;
+  // list
+  $('#lq').addEventListener('input', renderList);
+  $('#lFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lFilter = b.dataset.v; segSet($('#lFilter'), lFilter); renderList(); });
+  $('#listBody').addEventListener('click', e => {
+    const s = e.target.closest('[data-star]'); if (s) { const m = MS.find(x => x.id === s.dataset.star); m.star = !m.star; saveMs(); renderList(); return; }
+    const t = e.target.closest('[data-tpl]'); if (t) { newMeeting(TPLS[+t.dataset.tpl]); return; }
+    const o = e.target.closest('[data-open]'); if (o) openMeeting(o.dataset.open);
+  });
+  $('#listBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.open) openMeeting(e.target.dataset.open); });
+  // todo
+  $('#tq').addEventListener('input', renderTodo); $('#tOwner').addEventListener('change', renderTodo);
+  $('#tFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tFilter = b.dataset.v; segSet($('#tFilter'), tFilter); renderTodo(); });
+  $('#todoBody').addEventListener('click', e => {
+    const d = e.target.closest('[data-tdone]'); if (d) { const [mid, aid] = d.dataset.tdone.split('|'); const m = MS.find(x => x.id === mid); const a = byId(m?.actions, aid); if (a) { a.done = !a.done; a.doneAt = a.done ? Date.now() : 0; m.updated = Date.now(); saveMs(); renderTodo(); updateTodoCount(); setApplied(); if (mid === curId) renderActions(); toast(a.done ? '끝냈어요' : '다시 남은 일로 돌렸어요'); } return; }
+    const o = e.target.closest('[data-open]'); if (o) openMeeting(o.dataset.open);
+  });
+  $('#tCsv').onclick = () => download(`할 일 ${today()}.csv`, todoCsv(), 'text/csv;charset=utf-8');
+  // settings
+  $('#sOrg').addEventListener('input', e => { S.org = e.target.value; saveS(); });
+  $('#sDur').addEventListener('change', e => { S.dur = Math.max(1, Math.min(240, +e.target.value || 10)); e.target.value = S.dur; saveS(); });
+  $('#pplList').addEventListener('click', e => { const b = e.target.closest('[data-rmppl]'); if (!b) return; PPL.splice(+b.dataset.rmppl, 1); store.set('people', PPL); renderPplList(); renderPplDl(); });
+  $('#bkOut').onclick = () => { MS.forEach(m => settle(m)); saveMs(true); download(`meetinger-backup-${today()}.json`, JSON.stringify({ app: 'meetinger', v: 1, at: new Date().toISOString(), meetings: MS, people: PPL, settings: S }, null, 1), 'application/json'); toast('백업을 받았어요'); };
+  $('#bkIn').onclick = () => $('#fileIn').click();
+  $('#fileIn').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (j.meeting) { const m = { ...blankMeeting(), ...j.meeting, id: MS.some(x => x.id === j.meeting.id) ? uid() : j.meeting.id }; m.run = { on: false, since: 0, ag: m.run?.ag || null }; MS.unshift(m); curId = m.id; saveMs(true); store.set('cur', curId); renderAll(); setTab('meet'); toast('회의를 불러왔어요'); return; }
+      if (!Array.isArray(j.meetings)) throw 0;
+      const replace = await confirmDlg('백업을 불러올까요?', `회의 ${j.meetings.length}개가 들어 있어요. ‘바꾸기’는 지금 기록을 백업으로 바꾸고, ‘취소’를 누르면 아무것도 하지 않아요. 같은 회의는 백업 쪽으로 바뀌어요.`, '바꾸기');
+      if (!replace) return;
+      const ids = new Set(j.meetings.map(m => m.id));
+      MS = [...j.meetings.map(m => ({ ...blankMeeting(), ...m })), ...MS.filter(m => !ids.has(m.id))];
+      PPL = [...new Set([...(j.people || []), ...PPL])]; if (j.settings) S = { ...DEF, ...j.settings, min: { ...DEF.min, ...(j.settings.min || {}) } };
+      saveS(); store.set('people', PPL); curId = MS[0]?.id; store.set('cur', curId); saveMs(true);
+      renderSettings(); renderPplDl(); renderPplList(); renderAll(); toast('백업을 불러왔어요');
+    } catch { toast('불러올 수 없는 파일이에요', { err: true }); }
+  });
+  $('#wipe').onclick = async () => {
+    if (!(await confirmDlg('모두 지울까요?', '모든 회의, 할 일, 사람 목록, 설정이 이 기기에서 지워져요. 되돌릴 수 없어요.', '모두 지우기', true))) return;
+    Object.keys(localStorage).filter(k => k.startsWith('meetinger.')).forEach(k => localStorage.removeItem(k));
+    location.reload();
+  };
+  // keyboard
+  document.addEventListener('keydown', e => {
+    if (e.key === 'F8') { e.preventDefault(); toggleRec(); return; }
+    if (e.key === 'F9') { e.preventDefault(); toggleRun(); return; }
+    if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); nextAgenda(); return; }
+    if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); prevAgenda(); return; }
+    if (e.key === 'Escape' && document.body.classList.contains('present') && !$('dialog[open]')) { setPresent(false); return; }
+    const inField = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
+    if (e.key === '/' && !inField && !$('dialog[open]')) { e.preventDefault(); if (tab !== 'meet') setTab('meet'); $('#capIn').focus(); }
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('present')) setPresent(false); });
+  window.addEventListener('pagehide', () => { saveMs(true); });
+  window.addEventListener('storage', e => { if (e.key === 'meetinger.meetings' && !M()?.run.on) { MS = store.get('meetings', []); renderAll(); } });
+}
+
+/* ---------- Boot ---------- */
+hydrateIcons();
+kindOptions();
+renderPplDl();
+renderSettings();
+bind();
+if (!MS.length || !M()) { if (MS.length) { curId = MS[0].id; store.set('cur', curId); } else newMeeting(TPLS[1], false); }
+renderAll();
+setTab('meet');
+if (M()?.run.on) { wake(true); toast('진행 중이던 회의를 이어서 재고 있어요'); }
+setInterval(onTick, 500);
+</script>
+</body>
+</html>
