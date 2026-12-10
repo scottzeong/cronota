@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#F5F1E8" />
+<title>Packer · 아웃그리드 짐 싸기</title>
+<meta name="description" content="브라우저 안에서만 동작하는 여행 짐 싸기 체크리스트. 날짜와 날씨, 일정에 맞춰 짐 목록을 만들고, 가방 무게와 기내 반입 규칙을 확인하고, 돌아올 때 한 번 더 챙겨요. 기록은 내 기기에만 저장돼요." />
+<!-- Fonts: outgrid's own files first (fonts/ next to this page), public CDN as a fallback. -->
+<style>
+  @font-face { font-family: "wantedSans"; src: url("fonts/WantedSansVariable.woff2") format("woff2"); font-weight: 100 800; font-style: normal; font-display: swap; }
+  @font-face { font-family: "maruBuri"; src: url("fonts/MaruBuri-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: "maruBuri"; src: url("fonts/MaruBuri-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css" />
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23244D3A'/%3E%3Crect x='16' y='22' width='32' height='30' rx='5' fill='none' stroke='%23F5F1E8' stroke-width='3.5'/%3E%3Cpath d='M26 22v-6h12v6M25 22v30M39 22v30' fill='none' stroke='%23D9C8A9' stroke-width='3.5' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #F5F1E8;
+    --surface: #FCFAF5;
+    --paper: #FFFDF8;
+    --ink: #1C2824;
+    --ink-2: #33403A;
+    --muted: #5E665F;
+    --faint: #9A9F95;
+    --hair: #E3DCCB;
+    --hover: #F0EADD;
+    --press: #E7DFCD;
+    --dark: #244D3A;
+    --dark-2: #1B3B2C;
+    --river: #3E6F73;
+    --clay: #8A5A3B;
+    --sand: #D9C8A9;
+    --focus: #8A5A3B;
+    --danger: #963F3B;
+    --rec: #B5443B;
+    --mint: #E8EFE8;
+    --shadow: 0 1px 0 rgba(28,40,36,.03), 0 18px 40px -30px rgba(28,40,36,.30);
+    --sans: "wantedSans", "Wanted Sans Variable", "Wanted Sans", -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --serif: "maruBuri", "MaruBuri", "Batang", "Noto Serif KR", serif;
+    --r-sm: 10px;
+    --r-md: 13px;
+    --r-lg: 20px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--sans); word-break: keep-all; background: var(--bg); color: var(--ink);
+    font-size: 14px; letter-spacing: -0.005em; -webkit-font-smoothing: antialiased;
+    min-height: 100dvh; display: flex; flex-direction: column;
+  }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: default; opacity: .35; }
+  input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2.5px solid var(--focus); outline-offset: 3px; }
+  ::selection { background: rgba(36,77,58,.16); }
+  svg.i { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  svg.i.sm { width: 16px; height: 16px; }
+  .muted { color: var(--faint); }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ---------- Header ---------- */
+  .top { position: sticky; top: 0; z-index: 40; background: var(--bg); }
+  .top-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px 8px; display: flex; align-items: center; gap: 14px; }
+  .brand { display: flex; align-items: center; gap: 12px; flex: none; text-decoration: none; color: inherit; }
+  .logo { display: block; height: 34px; width: auto; flex: none; }
+  .app-name { font-family: var(--serif); font-weight: 600; font-size: 23px; letter-spacing: -.02em; color: var(--dark); line-height: 1; padding-left: 12px; border-left: 1.5px solid var(--hair); }
+  .app-name small { display: block; font-family: var(--sans); font-size: 11px; font-weight: 500; color: var(--faint); letter-spacing: 0; margin-top: 4px; }
+  .head-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 999px; display: grid; place-items: center; color: var(--ink-2); transition: background .15s, color .15s; flex: none; }
+  .icon-btn:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+
+  /* ---------- Buttons ---------- */
+  .btn { height: 38px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; font-size: 13.5px; background: var(--hover); color: var(--ink-2); white-space: nowrap; transition: background .15s, box-shadow .15s; flex: none; }
+  .btn:hover:not(:disabled) { background: var(--press); }
+  .btn.primary { background: var(--dark); color: var(--surface); box-shadow: 0 8px 18px -10px rgba(36,77,58,.7); }
+  .btn.primary:hover:not(:disabled) { background: var(--dark-2); }
+  .btn.clay { background: var(--clay); color: var(--surface); }
+  .btn.clay:hover:not(:disabled) { background: #74492F; }
+  .btn.ghost { background: none; color: var(--muted); }
+  .btn.ghost:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+  .btn.line { background: var(--surface); box-shadow: inset 0 0 0 1px var(--hair); }
+  .btn.line:hover:not(:disabled) { background: var(--hover); }
+  .btn.sm { height: 32px; padding: 0 12px; font-size: 12.5px; gap: 5px; }
+  .btn.block { width: 100%; }
+  .btn.danger { color: var(--danger); }
+  .btn.rec { background: var(--rec); color: #fff; }
+
+  /* ---------- Tabs ---------- */
+  .tabs-wrap { max-width: 1440px; margin: 0 auto; padding: 4px 24px 10px; display: flex; align-items: center; gap: 12px; }
+  .tabs { display: flex; gap: 2px; padding: 4px; background: var(--press); border-radius: 999px; overflow-x: auto; scrollbar-width: none; flex: none; max-width: 100%; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { height: 34px; padding: 0 15px; border-radius: 999px; font-weight: 600; font-size: 13px; color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: background .15s, color .15s; flex: none; }
+  .tab svg.i { width: 16px; height: 16px; }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { background: var(--dark); color: var(--surface); box-shadow: 0 6px 14px -8px rgba(36,77,58,.6); }
+  .tab .n { font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: rgba(28,40,36,.08); display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+  .tab .n.warn { background: var(--rec); color: #fff; }
+  .tab[aria-selected="true"] .n:not(.warn) { background: rgba(255,255,255,.18); }
+  .applied { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; align-items: center; }
+  .applied::-webkit-scrollbar { display: none; }
+  .achip { height: 28px; padding: 0 11px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--mint); color: var(--dark); white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; flex: none; font-variant-numeric: tabular-nums; }
+  .achip.warn { background: #F3E7DC; color: var(--clay); }
+  .achip.bad { background: #F6E1DC; color: var(--rec); }
+  .achip svg.i { width: 14px; height: 14px; }
+
+  /* ---------- Layout ---------- */
+  main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 24px 24px; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; height: calc(100dvh - 122px); min-height: 520px; }
+  .panel { background: var(--surface); border-radius: var(--r-lg); display: flex; flex-direction: column; min-height: 0; overflow: hidden; box-shadow: 0 0 0 1px var(--hair), var(--shadow); }
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .wbar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--hair); flex-wrap: wrap; row-gap: 8px; min-height: 59px; }
+  .wbar .count { font-size: 13px; color: var(--muted); margin: 0 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .wbar .count b { color: var(--ink); font-weight: 600; }
+  .grow { flex: 1; }
+  .sep { width: 1px; height: 20px; background: var(--hair); margin: 0 4px; flex: none; }
+  .tool { height: 36px; min-width: 36px; padding: 0 9px; border-radius: var(--r-sm); display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink-2); font-size: 12.5px; font-weight: 600; transition: background .15s, color .15s; flex: none; white-space: nowrap; }
+  .tool:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+  .tool[aria-pressed="true"] { background: var(--dark); color: var(--surface); }
+  .tool.danger:hover:not(:disabled) { color: var(--danger); }
+  .tool.prim { background: var(--dark); color: var(--surface); padding: 0 13px; border-radius: 999px; }
+  .tool.prim:hover:not(:disabled) { background: var(--dark-2); color: var(--surface); }
+  .scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; position: relative; }
+  .wk-nav { display: flex; align-items: center; gap: 2px; }
+  .wk-lbl { font-weight: 700; font-size: 14px; color: var(--ink); padding: 0 8px; white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 0; }
+  .wk-lbl small { font-weight: 600; font-size: 11.5px; color: var(--clay); margin-left: 6px; }
+  .search { position: relative; flex: 1 1 180px; max-width: 280px; min-width: 140px; }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); width: 16px; height: 16px; pointer-events: none; }
+  .search .inp { padding-left: 36px; height: 36px; }
+
+  /* ---------- Generic list rows / cards ---------- */
+  .pad { padding: 14px 18px 20px; }
+  .grp { margin-bottom: 16px; }
+  .grp-h { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--clay); letter-spacing: .04em; margin: 4px 2px 8px; }
+  .grp-h .v { color: var(--faint); font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .grp-h .grow { flex: 1; height: 1px; background: var(--hair); }
+  .grp-h button { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0; padding: 4px 8px; border-radius: 999px; }
+  .grp-h button:hover { background: var(--hover); color: var(--ink); }
+  .rows { border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--hair); overflow: hidden; }
+  .si { display: flex; align-items: center; gap: 10px; padding: 9px 10px 9px 12px; border-bottom: 1px solid var(--hover); cursor: pointer; min-height: 52px; }
+  .si:last-child { border-bottom: 0; }
+  .si:hover { background: var(--paper); }
+  .ck { width: 24px; height: 24px; border-radius: 999px; box-shadow: inset 0 0 0 1.6px var(--sand); display: grid; place-items: center; flex: none; color: transparent; }
+  .ck svg { width: 15px; height: 15px; stroke-width: 2.4; }
+  .si.done .ck { background: var(--dark); box-shadow: none; color: #fff; }
+  .si .tx { flex: 1; min-width: 0; }
+  .si .nm { font-weight: 600; font-size: 14px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .si .q { font-weight: 700; color: var(--dark); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .si .mt { font-size: 11.5px; color: var(--faint); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .si.done .nm { text-decoration: line-through; color: var(--faint); }
+  .si.done .q { color: var(--faint); }
+  .si.dim { cursor: default; }
+  .si.dim .nm { color: var(--muted); }
+  .mini { width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; color: var(--faint); flex: none; }
+  .mini:hover { background: var(--hover); color: var(--ink); }
+  .mini.danger:hover { color: var(--danger); }
+  .mini svg { width: 16px; height: 16px; }
+  .tagb { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--mint); color: var(--dark); white-space: nowrap; }
+  .tagb.warn { background: #F3E7DC; color: var(--clay); }
+  .tagb.bad { background: #F6E1DC; color: var(--rec); }
+  .tagb.gray { background: var(--hover); color: var(--muted); }
+  .addline { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto; gap: 6px; margin-bottom: 14px; }
+  .progress { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 14px; }
+  .progress .bar { flex: 1; }
+  .progress b { color: var(--ink); }
+  .bar { height: 8px; border-radius: 8px; background: var(--press); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--dark); border-radius: 8px; transition: width .2s; }
+  .linkbtn { font-size: 12px; font-weight: 600; color: var(--dark); padding: 6px 10px; border-radius: 999px; background: var(--mint); white-space: nowrap; flex: none; }
+  .linkbtn:hover { background: #DCE7DD; }
+
+  .empty { padding: 50px 24px; text-align: center; color: var(--faint); font-size: 13px; line-height: 1.7; }
+  .empty b { display: block; font-family: var(--serif); color: var(--dark); font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .empty .btn { margin-top: 14px; }
+  .seg { display: flex; padding: 3px; gap: 2px; background: var(--press); border-radius: 999px; flex-wrap: wrap; }
+  .seg button { flex: 1; height: 30px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 0 10px; white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--dark); box-shadow: 0 2px 6px -3px rgba(28,40,36,.3); }
+  .seg button .n { font-size: 11px; color: var(--faint); margin-left: 3px; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Side panel ---------- */
+  #side .ph { padding: 16px 20px 12px; border-bottom: 1px solid var(--hair); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #side .ph h2 { margin: 0; font-family: var(--serif); font-size: 19px; font-weight: 600; color: var(--dark); letter-spacing: -.02em; }
+  #side .ph p { margin: 3px 0 0; font-size: 12px; color: var(--faint); }
+  #side .collapse { display: none; }
+  .pbody { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 20px; overscroll-behavior: contain; }
+  .sec { padding: 16px 0; border-bottom: 1px solid var(--hair); }
+  .sec:last-child { border-bottom: 0; }
+  .sec h3 { margin: 0 0 10px; font-size: 12px; font-weight: 700; color: var(--clay); letter-spacing: .04em; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sec h3 .v { color: var(--faint); font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .sec p.hint { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btns.g2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .btns.g2 .btn { width: 100%; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  .field > label, .field > .lbl { font-size: 12px; font-weight: 600; color: var(--ink-2); display: flex; justify-content: space-between; gap: 6px; }
+  .field > label .v, .field > .lbl .v { color: var(--faint); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .inp, select.inp { width: 100%; height: 40px; border: 0; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); border-radius: 999px; padding: 0 14px; font-size: 13.5px; outline: none; transition: box-shadow .15s; min-width: 0; }
+  textarea.inp { height: auto; border-radius: 16px; padding: 10px 14px; line-height: 1.6; resize: vertical; }
+  select.inp { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E665F' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; padding-right: 34px; }
+  .inp:focus { box-shadow: inset 0 0 0 1.5px var(--dark), 0 0 0 4px rgba(36,77,58,.08); }
+  .inp.tc { text-align: center; font-variant-numeric: tabular-nums; padding: 0 6px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .num { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); border-radius: 999px; height: 40px; }
+  .num button { height: 34px; width: 34px; border-radius: 999px; display: grid; place-items: center; color: var(--muted); margin: 3px; }
+  .num button:hover { background: var(--hover); color: var(--ink); }
+  .num input { border: 0; background: none; text-align: center; width: 100%; height: 100%; outline: none; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 0; -moz-appearance: textfield; }
+  .num input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .num svg.i { width: 15px; height: 15px; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; padding: 6px 0; }
+  .switch small { display: block; font-size: 11.5px; font-weight: 500; color: var(--faint); margin-top: 2px; line-height: 1.45; }
+  .switch input { appearance: none; -webkit-appearance: none; width: 40px; height: 24px; border-radius: 999px; background: var(--sand); position: relative; cursor: pointer; transition: background .15s; flex: none; margin: 0; }
+  .switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: #fff; transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .switch input:checked { background: var(--dark); }
+  .switch input:checked::after { transform: translateX(16px); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { height: 32px; padding: 0 12px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--hair); font-size: 12.5px; font-weight: 600; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+  .chip:hover { background: var(--hover); }
+  .chip[aria-pressed="true"] { background: var(--dark); color: var(--surface); box-shadow: none; }
+  .chip small { color: var(--faint); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .chip.warn { background: #FBF3EA; box-shadow: inset 0 0 0 1px #E5C9AE; color: var(--clay); }
+  .chip .x { width: 18px; height: 18px; border-radius: 999px; display: grid; place-items: center; color: var(--faint); margin-right: -6px; }
+  .chip .x:hover { background: var(--press); color: var(--danger); }
+  .chip .x svg { width: 12px; height: 12px; }
+  .note { font-size: 12px; padding: 10px 12px; border-radius: var(--r-md); background: var(--hover); color: var(--muted); line-height: 1.6; margin-top: 10px; }
+  .note.ok { background: #E8F0E9; color: var(--dark); }
+  .note.warn { background: #F3E7DC; color: #6E4429; }
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .kpi { border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--hair); padding: 10px 12px; min-width: 0; cursor: default; text-align: left; }
+  button.kpi { cursor: pointer; }
+  button.kpi:hover { background: var(--paper); }
+  .kpi .k { font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .kpi .v { font-size: 22px; font-weight: 700; letter-spacing: -.03em; margin-top: 3px; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+  .kpi .v small { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 2px; letter-spacing: 0; }
+  .slist { display: flex; flex-direction: column; gap: 6px; }
+  .sitem { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: var(--r-md); background: #fff; box-shadow: inset 0 0 0 1px var(--hair); font-size: 13px; text-align: left; width: 100%; }
+  button.sitem:hover { background: var(--paper); }
+  .sitem .tx { flex: 1; min-width: 0; }
+  .sitem .tx b { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sitem .tx small { display: block; font-size: 11.5px; color: var(--faint); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sitem .r { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12.5px; color: var(--ink-2); }
+  .mbars { display: flex; align-items: flex-end; gap: 6px; height: 90px; margin: 6px 0 4px; }
+  .mbars div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .mbars i { width: 100%; max-width: 34px; background: var(--sand); border-radius: 5px 5px 2px 2px; min-height: 2px; }
+  .mbars div.cur i { background: var(--dark); }
+
+  /* ---------- Dialogs ---------- */
+  dialog { border: 0; border-radius: 22px; padding: 0; width: min(520px, calc(100vw - 32px)); background: var(--surface); box-shadow: 0 0 0 1px var(--hair), 0 30px 70px -30px rgba(28,40,36,.45); color: var(--ink); }
+  dialog.wide { width: min(640px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(28,40,36,.32); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+  .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 20px 22px 8px; }
+  .dlg-head h2 { margin: 0; font-family: var(--serif); font-size: 20px; font-weight: 600; letter-spacing: -.02em; color: var(--dark); min-width: 0; }
+  .dlg-head h2 small { display: block; font-family: var(--sans); font-size: 12px; font-weight: 500; color: var(--faint); margin-top: 4px; letter-spacing: 0; }
+  .dlg-body { padding: 8px 22px 22px; display: flex; flex-direction: column; gap: 14px; max-height: 76vh; overflow-y: auto; }
+  .dlg-body p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.65; }
+  .dlg-body .sec { padding: 12px 0; }
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  .btn-row .grow { flex: 1; }
+  .help h4 { margin: 4px 0 6px; font-size: 12px; font-weight: 700; color: var(--clay); letter-spacing: .04em; }
+  .help ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); line-height: 1.75; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px; align-items: center; }
+  kbd { font-family: var(--sans); font-size: 11.5px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px var(--hair), 0 1px 0 var(--hair); color: var(--ink-2); white-space: nowrap; }
+  .plist { display: flex; flex-direction: column; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--hair); overflow: hidden; max-height: 42vh; overflow-y: auto; }
+  .prow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--hover); text-align: left; width: 100%; min-height: 50px; }
+  .prow:last-child { border-bottom: 0; }
+  .prow:hover { background: var(--paper); }
+  .prow .tx { flex: 1; min-width: 0; }
+  .prow .tx b { font-weight: 600; font-size: 14px; }
+  .prow .tx small { display: block; font-size: 11.5px; color: var(--faint); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prow .add { width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; background: var(--mint); color: var(--dark); flex: none; }
+  .prow.in .add { background: var(--dark); color: #fff; }
+  .cur-dishes { display: flex; flex-wrap: wrap; gap: 6px; min-height: 32px; align-items: center; }
+  .cur-dishes .empty-t { font-size: 12.5px; color: var(--faint); }
+  .ings { list-style: none; margin: 0; padding: 0; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--hair); overflow: hidden; }
+  .ings li { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--hover); font-size: 13.5px; }
+  .ings li:last-child { border-bottom: 0; }
+  .ings li .nm { flex: 1; font-weight: 600; }
+  .ings li .q { font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .ings li .st { width: 20px; height: 20px; border-radius: 999px; display: grid; place-items: center; flex: none; }
+  .ings li .st svg { width: 13px; height: 13px; stroke-width: 2.4; }
+  .ings li.have .st { background: var(--dark); color: #fff; }
+  .ings li.miss .st { box-shadow: inset 0 0 0 1.6px var(--sand); }
+  .ings li.pan .st { background: var(--hover); color: var(--faint); }
+  .steps { margin: 0; padding-left: 22px; font-size: 13.5px; line-height: 1.75; color: var(--ink-2); }
+  .steps li { padding-left: 4px; margin-bottom: 4px; }
+  .rmeta { display: flex; gap: 6px; flex-wrap: wrap; }
+  .inline-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
+  .checks { display: flex; flex-direction: column; gap: 2px; }
+  .checks label { display: flex; align-items: center; gap: 10px; padding: 7px 4px; font-size: 13.5px; cursor: pointer; border-radius: 10px; }
+  .checks label:hover { background: var(--hover); }
+  .checks input { width: 18px; height: 18px; accent-color: var(--dark); }
+  .checks small { color: var(--faint); margin-left: auto; font-size: 12px; }
+
+  /* ---------- Toast ---------- */
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--dark); color: var(--surface); padding: 11px 18px; border-radius: 999px; box-shadow: 0 14px 30px -14px rgba(28,40,36,.55); font-size: 13px; font-weight: 600; z-index: 200; display: none; align-items: center; gap: 14px; max-width: calc(100vw - 32px); }
+  #toast.show { display: flex; }
+  #toast.err { background: var(--danger); }
+  #toast button { color: var(--sand); font-weight: 600; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+
+  .foot { max-width: 1440px; margin: 0 auto; padding: 0 24px 16px; font-size: 11.5px; color: var(--faint); display: flex; gap: 6px; align-items: center; }
+  .foot svg { width: 13px; height: 13px; }
+  #printArea { display: none; }
+
+
+
+  /* ================= Packer ================= */
+  main { grid-template-columns: minmax(0, 1fr) 340px; }
+  select.inp.sel-sm { height: 36px; width: auto; padding-right: 32px; font-size: 12.5px; font-weight: 600; }
+  .si .ck.x { background: var(--hover); box-shadow: none; color: var(--faint); }
+  .si.unused .nm { color: var(--faint); }
+  .si .who { font-size: 11px; font-weight: 700; color: var(--river); background: #E4EEEE; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+  .si .tags { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .si.todo .ck { border-radius: 7px; }
+  .grp-h .gp { font-size: 11px; color: var(--faint); font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .grp-h .gi { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: var(--cb); color: var(--cf); flex: none; }
+  .grp-h .gi svg { width: 14px; height: 14px; }
+  .grp.allin .grp-h { color: var(--faint); }
+  .qadd { display: grid; grid-template-columns: minmax(0, 1fr) 118px auto; gap: 6px; margin-bottom: 14px; }
+  .hero { border-radius: 18px; background: var(--dark); color: var(--surface); padding: 16px 18px; margin-bottom: 14px; position: relative; overflow: hidden; }
+  .hero h3 { margin: 0; font-family: var(--serif); font-size: 21px; font-weight: 600; letter-spacing: -.02em; }
+  .hero p { margin: 4px 0 0; font-size: 12.5px; color: rgba(252,250,245,.72); }
+  .hero .dd { position: absolute; right: 16px; top: 14px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.14); font-variant-numeric: tabular-nums; }
+  .hero .bar { background: rgba(255,255,255,.16); margin-top: 12px; }
+  .hero .bar i { background: var(--sand); }
+  .hero .hp { display: flex; justify-content: space-between; font-size: 12px; margin-top: 6px; color: rgba(252,250,245,.8); font-variant-numeric: tabular-nums; }
+  .hero .hp b { color: #fff; }
+  .bagw { margin-top: 6px; }
+  .bagw .bar { height: 6px; }
+  .bagw .bar i.over { background: var(--rec); }
+  .bagw .bar i.near { background: var(--clay); }
+  .sitem.on { box-shadow: inset 0 0 0 1.6px var(--dark); background: var(--mint); }
+  .sitem .bi { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--hover); color: var(--ink-2); flex: none; }
+  .sitem .bi svg { width: 16px; height: 16px; }
+  .warns { display: flex; flex-direction: column; gap: 6px; }
+  .warn-i { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.55; padding: 9px 11px; border-radius: var(--r-md); background: #F3E7DC; color: #6E4429; text-align: left; width: 100%; }
+  .warn-i.bad { background: #F6E1DC; color: #7E302B; }
+  .warn-i svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+  .warn-i b { font-weight: 700; }
+  /* trip cards */
+  .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .tc { border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--hair); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; text-align: left; cursor: pointer; transition: box-shadow .15s; min-width: 0; }
+  .tc:hover { box-shadow: 0 0 0 1.5px var(--sand), 0 14px 30px -24px rgba(28,40,36,.5); }
+  .tc.on { box-shadow: 0 0 0 2.5px var(--dark); }
+  .tc .th { display: flex; align-items: flex-start; gap: 8px; }
+  .tc .th b { flex: 1; font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--dark); letter-spacing: -.02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tc .tm { font-size: 12px; color: var(--muted); }
+  .tc .tf { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tc .ta { display: flex; gap: 4px; margin-top: 2px; }
+  .tc.past { background: var(--paper); }
+  /* library rows */
+  .lr .nm { font-size: 13.5px; }
+  .rule { font-size: 11.5px; color: var(--clay); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .chips.sm .chip { height: 28px; font-size: 12px; padding: 0 10px; }
+  .chip.req[aria-pressed="true"] { background: var(--clay); }
+  .preview { font-size: 12.5px; color: var(--dark); background: var(--mint); border-radius: var(--r-md); padding: 10px 12px; line-height: 1.6; }
+  .preview b { font-variant-numeric: tabular-nums; }
+  .flagrow { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .dlg-foot { display: flex; gap: 6px; align-items: center; padding-top: 4px; }
+  .dlg-foot .grow { flex: 1; }
+  .tgrid + .grp-h, .grp + .grp-h { margin-top: 18px; }
+  @media (max-width: 760px) {
+    .qadd { grid-template-columns: minmax(0, 1fr) 110px; }
+    .qadd .btn { grid-column: 1 / -1; }
+    .flagrow { grid-template-columns: 1fr; }
+    .wbar .seg { order: 5; width: 100%; }
+  }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    body { background: #fff; display: block; height: auto; }
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block; color: #000; font-size: 10pt; }
+    #printArea h1 { font-family: var(--serif); font-size: 17pt; margin: 0 0 1mm; }
+    #printArea .pm { color: #555; font-size: 9pt; margin-bottom: 4mm; }
+    #printArea .cols { column-count: 2; column-gap: 8mm; }
+    #printArea section { break-inside: avoid; margin-bottom: 4mm; }
+    #printArea h2 { font-size: 10.5pt; margin: 0 0 1.5mm; border-bottom: 1px solid #999; padding-bottom: 1mm; }
+    #printArea ul { list-style: none; margin: 0; padding: 0; }
+    #printArea li { display: flex; gap: 2mm; align-items: baseline; padding: .8mm 0; font-size: 9.5pt; }
+    #printArea li .bx { width: 3.4mm; height: 3.4mm; border: 1px solid #333; border-radius: .6mm; flex: none; position: relative; top: .5mm; text-align: center; line-height: 3mm; font-size: 8pt; }
+    #printArea li .q { margin-left: auto; color: #444; white-space: nowrap; font-size: 8.5pt; }
+  }
+  /* responsive */
+  @media (min-width: 1000px) {
+    body { height: 100dvh; min-height: 560px; }
+    main { flex: 1; height: auto; min-height: 0; }
+  }
+  @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr) 300px; } }
+  @media (max-width: 999px) {
+    main { display: flex; flex-direction: column; height: auto; min-height: 0; padding: 0 12px 16px; }
+    #side .collapse { display: grid; }
+    #side.closed .pbody { display: none; }
+    #side.closed .ph { border-bottom: 0; }
+    .pbody { overflow: visible; }
+    #work { min-height: 64vh; }
+    .scroll { overflow: visible; }
+    .tabs-wrap { padding: 2px 12px 10px; }
+    .top-inner { padding: 12px 12px 6px; gap: 8px; }
+    .foot { padding: 0 12px 12px; }
+    .pad { padding: 12px; }
+  }
+  @media (max-width: 760px) {
+    .logo { height: 27px; }
+    .app-name { font-size: 19px; padding-left: 10px; }
+    .app-name small { display: none; }
+    .tool .t { display: none; }
+    .tabs-wrap { flex-direction: column; align-items: stretch; gap: 8px; }
+    .search { max-width: none; }
+    .row3 { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="./" aria-label="Packer">
+      <img class="logo" alt="OUTGRID" src="data:image/png;base64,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" />
+      <span class="app-name">Packer<small>여행 짐 싸기 체크리스트</small></span>
+    </a>
+    <div class="head-actions">
+      <button class="icon-btn" id="helpBtn" title="도움말·단축키"><i data-icon="help"></i></button>
+      <button class="icon-btn" id="setBtn" title="설정·백업"><i data-icon="gear"></i></button>
+    </div>
+  </div>
+  <div class="tabs-wrap">
+    <nav class="tabs" id="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="pack" aria-selected="true"><i data-icon="bag"></i>짐 싸기<span class="n" id="nLeft">0</span></button>
+      <button class="tab" role="tab" data-tab="trips"><i data-icon="plane"></i>여행<span class="n" id="nTrips">0</span></button>
+      <button class="tab" role="tab" data-tab="lib"><i data-icon="book"></i>물건 사전<span class="n" id="nLib">0</span></button>
+    </nav>
+    <div class="applied" id="applied"></div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="work">
+    <div class="view" id="vPack">
+      <div class="wbar">
+        <div class="search"><i data-icon="search"></i><input class="inp" id="pq" type="search" placeholder="짐 찾기 (초성도 돼요)" autocomplete="off" /></div>
+        <div class="seg" id="pFilter"></div>
+        <span class="grow"></span>
+        <select class="inp sel-sm" id="pGroup" title="묶어 보기">
+          <option value="cat">분류별</option><option value="bag">가방별</option><option value="who">사람별</option>
+        </select>
+        <button class="tool prim" id="pAddBtn" title="짐 넣기 (N)"><i data-icon="plus"></i><span class="t">짐 넣기</span></button>
+      </div>
+      <div class="scroll"><div class="pad" id="pBody"></div></div>
+    </div>
+
+    <div class="view" id="vTrips" hidden>
+      <div class="wbar">
+        <span class="count" id="tCount"></span>
+        <span class="grow"></span>
+        <button class="tool prim" id="tNew"><i data-icon="plus"></i><span class="t">새 여행</span></button>
+      </div>
+      <div class="scroll"><div class="pad" id="tBody"></div></div>
+    </div>
+
+    <div class="view" id="vLib" hidden>
+      <div class="wbar">
+        <div class="search"><i data-icon="search"></i><input class="inp" id="lq" type="search" placeholder="사전에서 찾기" autocomplete="off" /></div>
+        <select class="inp sel-sm" id="lCat" title="분류"></select>
+        <span class="grow"></span>
+        <button class="tool prim" id="lNew"><i data-icon="plus"></i><span class="t">물건 추가</span></button>
+      </div>
+      <div class="scroll"><div class="pad" id="lBody"></div></div>
+    </div>
+  </section>
+
+  <aside class="panel" id="side">
+    <div class="ph">
+      <div><h2 id="sTitle">여행</h2><p id="sSub"></p></div>
+      <button class="icon-btn collapse" id="sideToggle" title="접기·펼치기"><i data-icon="chevron"></i></button>
+    </div>
+    <div class="pbody" id="sBody"></div>
+  </aside>
+</main>
+
+<div class="foot"><i data-icon="shield"></i>Packer는 브라우저 안에서만 동작합니다. 여행과 짐 목록은 이 기기에만 저장되고 어디에도 전송되지 않아요.</div>
+
+<!-- Trip dialog -->
+<dialog id="tripDlg" class="wide">
+  <div class="dlg-head"><h2 id="tdT">새 여행<small>어디로, 언제, 무엇을 하는지 알려 주면 짐 목록을 만들어 드려요</small></h2><button class="icon-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="dlg-body">
+    <div class="row2">
+      <div class="field"><label>여행 이름</label><input class="inp" id="tdName" maxlength="40" placeholder="예: 제주 3박 4일" /></div>
+      <div class="field"><label>어디로</label><input class="inp" id="tdDest" maxlength="40" placeholder="예: 제주, 오사카" /></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>떠나는 날</label><input class="inp" id="tdStart" type="date" /></div>
+      <div class="field"><label>돌아오는 날 <span class="v" id="tdLen"></span></label><input class="inp" id="tdEnd" type="date" /></div>
+    </div>
+    <div class="field"><div class="lbl">어디로 가나요</div><div class="seg" id="tdAbroad"><button data-v="0">국내</button><button data-v="1">해외</button></div></div>
+    <div class="field"><div class="lbl">날씨 <span class="v">여러 개 골라도 돼요</span></div><div class="chips sm" id="tdClimate"></div></div>
+    <div class="field"><div class="lbl">무엇을 하나요 <span class="v">이동 수단과 일정</span></div><div class="chips sm" id="tdActs"></div></div>
+    <div class="field"><label>누가 가나요 <span class="v">쉼표로 나눠 적어요</span></label><input class="inp" id="tdPeople" maxlength="80" placeholder="예: 나, 민지" /></div>
+    <div class="field" id="tdBagsF"><div class="lbl">가져갈 가방</div><div class="chips sm" id="tdBags"></div></div>
+    <div class="field" id="tdSrcF"><div class="lbl">짐 목록은</div>
+      <div class="seg" id="tdSrc"><button data-v="lib">추천 받기</button><button data-v="tpl">템플릿에서</button><button data-v="trip">지난 여행에서</button><button data-v="empty">빈 목록</button></div>
+      <select class="inp" id="tdSrcSel" style="margin-top:6px" hidden></select>
+      <label class="switch" id="tdSkipW"><span>자주 안 쓴 물건은 빼기<small>지난 여행에서 두 번 넘게 안 쓴 물건은 넣지 않아요</small></span><input type="checkbox" id="tdSkip" checked /></label>
+      <div class="preview" id="tdPrev"></div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn ghost danger" id="tdDel"><i data-icon="trash"></i>여행 지우기</button>
+      <span class="grow"></span>
+      <button class="btn ghost" data-close>취소</button>
+      <button class="btn primary" id="tdOk">만들기</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Item dialog -->
+<dialog id="itDlg">
+  <div class="dlg-head"><h2 id="itT">짐 넣기</h2><button class="icon-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="dlg-body">
+    <div class="field"><label>이름</label><input class="inp" id="itName" maxlength="40" list="libNames" placeholder="예: 보조배터리" /></div>
+    <div class="row2">
+      <div class="field"><label>분류</label><select class="inp" id="itCat"></select></div>
+      <div class="field"><label>수량</label><div class="num" id="itQty"><button data-d="-1" type="button"><i data-icon="minus"></i></button><input type="number" min="1" max="99" value="1" inputmode="numeric" /><button data-d="1" type="button"><i data-icon="plus"></i></button></div></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label>가방</label><select class="inp" id="itBag"></select></div>
+      <div class="field"><label>누구 것</label><select class="inp" id="itWho"></select></div>
+      <div class="field"><label>무게 <span class="v">g, 1개</span></label><input class="inp tc" id="itW" type="number" min="0" max="50000" inputmode="numeric" placeholder="0" /></div>
+    </div>
+    <div class="flagrow">
+      <label class="switch"><span>아직 없어요, 사야 해요</span><input type="checkbox" id="itBuy" /></label>
+      <label class="switch"><span>출발 직전에 챙겨요<small>휴대폰, 충전기처럼 마지막에</small></span><input type="checkbox" id="itLast" /></label>
+      <label class="switch"><span>액체·젤류<small>기내 반입 100ml 규칙</small></span><input type="checkbox" id="itLiq" /></label>
+      <label class="switch"><span>리튬 배터리<small>위탁 수하물에 넣으면 안 돼요</small></span><input type="checkbox" id="itBatt" /></label>
+      <label class="switch"><span>기내 반입 제한<small>칼, 가위, 스틱처럼</small></span><input type="checkbox" id="itNoCab" /></label>
+      <label class="switch"><span>다 쓰고 오는 물건<small>돌아올 때 확인에서 빼요</small></span><input type="checkbox" id="itCons" /></label>
+    </div>
+    <div class="field"><label>메모</label><input class="inp" id="itNote" maxlength="80" placeholder="예: 파란 파우치 안에" /></div>
+    <label class="switch" id="itToLibW"><span>물건 사전에도 넣기<small>다음 여행부터 추천에 나와요</small></span><input type="checkbox" id="itToLib" /></label>
+    <div class="dlg-foot">
+      <button class="btn ghost danger" id="itDel"><i data-icon="trash"></i>빼기</button>
+      <span class="grow"></span>
+      <button class="btn ghost" data-close>취소</button>
+      <button class="btn primary" id="itOk">넣기</button>
+    </div>
+  </div>
+</dialog>
+<datalist id="libNames"></datalist>
+
+<!-- Library item dialog -->
+<dialog id="lbDlg" class="wide">
+  <div class="dlg-head"><h2 id="lbT">사전 물건<small>어떤 여행에 몇 개를 챙길지 정해 두면 새 여행에서 알아서 넣어요</small></h2><button class="icon-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="dlg-body">
+    <div class="row2">
+      <div class="field"><label>이름</label><input class="inp" id="lbName" maxlength="40" /></div>
+      <div class="field"><label>분류</label><select class="inp" id="lbCat"></select></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label>수량</label><input class="inp tc" id="lbN" type="number" min="0.5" max="99" step="0.5" inputmode="decimal" /></div>
+      <div class="field"><label>기준</label><select class="inp" id="lbPer"><option value="t">여행마다</option><option value="d">하루마다</option><option value="n">하룻밤마다</option></select></div>
+      <div class="field"><label>최대 <span class="v">개</span></label><input class="inp tc" id="lbMax" type="number" min="1" max="99" inputmode="numeric" /></div>
+    </div>
+    <div class="preview" id="lbRule"></div>
+    <label class="switch"><span>사람마다 따로<small>칫솔, 속옷처럼 한 사람에 하나씩</small></span><input type="checkbox" id="lbPP" /></label>
+    <div class="field"><div class="lbl">이럴 때 넣어요 <span class="v">아무것도 안 고르면 언제나</span></div><div class="chips sm" id="lbConds"></div></div>
+    <div class="row2">
+      <div class="field"><div class="lbl">국내·해외</div><div class="seg" id="lbAbroad"><button data-v="">상관없음</button><button data-v="dom">국내만</button><button data-v="abroad">해외만</button></div></div>
+      <div class="field"><label>며칠 이상 <span class="v">밤 기준, 0은 상관없음</span></label><input class="inp tc" id="lbNights" type="number" min="0" max="60" inputmode="numeric" /></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>무게 <span class="v">g, 1개</span></label><input class="inp tc" id="lbW" type="number" min="0" max="50000" inputmode="numeric" /></div>
+      <div class="field"><div class="lbl">쓴 기록</div><div id="lbUse" style="font-size:13px;color:var(--muted);padding:10px 2px"></div></div>
+    </div>
+    <div class="flagrow">
+      <label class="switch"><span>출발 직전에 챙겨요</span><input type="checkbox" id="lbLast" /></label>
+      <label class="switch"><span>액체·젤류</span><input type="checkbox" id="lbLiq" /></label>
+      <label class="switch"><span>리튬 배터리</span><input type="checkbox" id="lbBatt" /></label>
+      <label class="switch"><span>기내 반입 제한</span><input type="checkbox" id="lbNoCab" /></label>
+      <label class="switch"><span>다 쓰고 오는 물건</span><input type="checkbox" id="lbCons" /></label>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn ghost danger" id="lbDel"><i data-icon="trash"></i>사전에서 지우기</button>
+      <span class="grow"></span>
+      <button class="btn ghost" data-close>취소</button>
+      <button class="btn primary" id="lbOk">저장</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Bag dialog -->
+<dialog id="bgDlg">
+  <div class="dlg-head"><h2 id="bgT">가방</h2><button class="icon-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="dlg-body">
+    <div class="field"><label>이름</label><input class="inp" id="bgName" maxlength="24" placeholder="예: 파란 캐리어" /></div>
+    <div class="field"><div class="lbl">어떻게 들고 가나요</div><div class="seg" id="bgKind"></div></div>
+    <div class="field"><label>무게 한도 <span class="v">kg, 비워 두면 없음</span></label><input class="inp tc" id="bgLimit" type="number" min="0" max="100" step="0.5" inputmode="decimal" /></div>
+    <p id="bgHint" style="font-size:12px">항공사와 좌석 등급마다 한도가 달라요. 예약한 항공권에서 확인해 적어 두세요.</p>
+    <div class="dlg-foot">
+      <button class="btn ghost danger" id="bgDel"><i data-icon="trash"></i>가방 빼기</button>
+      <span class="grow"></span>
+      <button class="btn ghost" data-close>취소</button>
+      <button class="btn primary" id="bgOk">저장</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Settings -->
+<dialog id="setDlg">
+  <div class="dlg-head"><h2>설정·백업</h2><button class="icon-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="dlg-body">
+    <div class="sec" style="padding-top:0">
+      <label class="switch"><span>무게 보기<small>가방마다 무게를 더해서 한도와 비교해요</small></span><input type="checkbox" id="setW" /></label>
+      <label class="switch"><span>챙긴 짐은 아래로<small>남은 짐이 위에 모이게 해요</small></span><input type="checkbox" id="setSink" /></label>
+      <label class="switch"><span>다 챙긴 분류는 접기</span><input type="checkbox" id="setFold" /></label>
+    </div>
+    <div class="sec">
+      <h3>백업 <span class="v" id="setUsage"></span></h3>
+      <p class="hint">여행과 사전은 이 브라우저에만 있어요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 파일로 받아 두세요.</p>
+      <div class="btns g2">
+        <button class="btn line" id="bkExport"><i data-icon="download"></i>백업 받기</button>
+        <button class="btn line" id="bkImport"><i data-icon="upload"></i>백업 불러오기</button>
+        <button class="btn line" id="bkSample"><i data-icon="sparkle"></i>예시 다시 보기</button>
+        <button class="btn line danger" id="wipeAll"><i data-icon="trash"></i>모두 지우기</button>
+      </div>
+      <input type="file" id="bkFile" accept=".json,application/json" hidden />
+    </div>
+  </div>
+</dialog>
+
+<!-- Help -->
+<dialog id="helpDlg" class="wide">
+  <div class="dlg-head"><h2>Packer 도움말</h2><button class="icon-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="dlg-body help">
+    <div><h4>이렇게 써요</h4><ul>
+      <li><b>새 여행</b>: 날짜, 국내·해외, 날씨, 할 일(비행기, 해변, 등산, 출장…), 같이 가는 사람을 고르면 물건 사전에서 알맞은 짐을 골라 수량까지 계산해 넣어요. 속옷처럼 하루마다 필요한 것은 날 수만큼, 칫솔처럼 사람마다 필요한 것은 사람 수만큼 넣어요.</li>
+      <li><b>짐 싸기</b>: 챙긴 짐을 누르면 체크돼요. 분류, 가방, 사람별로 묶어 볼 수 있고, 남은 것, 살 것, 출발 직전에 챙길 것만 골라 볼 수 있어요.</li>
+      <li><b>가방</b>: 짐마다 가방을 정해 두면 가방별 무게를 더해서 한도와 비교해요. 보조배터리를 위탁 가방에 넣거나 액체류를 기내 가방에 넣으면 알려 줘요.</li>
+      <li><b>돌아올 때</b>: 숙소를 나서기 전에 한 번 더 체크해요. 다 쓰고 오는 물건은 빼고 보여 줘요.</li>
+      <li><b>다녀온 뒤</b>: 안 쓴 물건을 표시하고 반영하면, 다음 여행에서 자주 안 쓰는 물건은 빼고 추천해요.</li>
+      <li><b>물건 사전</b>: 추천에 쓰이는 물건 목록이에요. 언제, 몇 개 챙길지 고쳐서 나만의 기준을 만들어요.</li>
+      <li><b>나누기</b>: 목록을 글로 복사해서 메신저로 보내거나, A4 체크리스트로 인쇄해요.</li>
+    </ul></div>
+    <div><h4>단축키</h4><div class="keys">
+      <kbd>1</kbd><span>~ <kbd>3</kbd> 탭 이동</span>
+      <kbd>/</kbd><span>찾기</span>
+      <kbd>N</kbd><span>짐 넣기</span>
+      <kbd>G</kbd><span>묶어 보기 바꾸기</span>
+      <kbd>Esc</kbd><span>찾기·필터 풀기</span>
+    </div></div>
+    <div><h4>알아 두면 좋아요</h4><ul>
+      <li>기내 반입, 수하물 무게 규정은 항공사와 나라마다 달라요. Packer의 알림은 흔한 규칙을 기준으로 한 참고예요.</li>
+      <li>기록은 이 기기 브라우저에만 저장돼요. 설정에서 백업을 받아 두세요.</li>
+    </ul></div>
+  </div>
+</dialog>
+
+<!-- Confirm -->
+<dialog id="cfDlg">
+  <div class="dlg-head"><h2 id="cfT"></h2></div>
+  <div class="dlg-body"><div id="cfM" style="font-size:13px;color:var(--muted);line-height:1.65"></div><div class="btn-row"><button class="btn ghost" id="cfNo">취소</button><button class="btn primary" id="cfOk">확인</button></div></div>
+</dialog>
+
+<div id="printArea"></div>
+<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
+<script>
+'use strict';
+/* =========================================================================
+   Packer · outgrid — browser-only packing checklist
+   Trips (dates, climate, activities, people, bags) → item list generated
+   from an editable library; packing / return / after-trip phases.
+   Everything lives in localStorage. Nothing leaves the device.
+   ========================================================================= */
+
+/* ---------- Icons ---------- */
+const ICONS = {
+  box: '<path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9"/>',
+  home: '<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+  shield: '<path d="M12 3.5 5 6.2v5.3c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6.2z"/><path d="m9.2 12 2 2 3.8-4"/>',
+  chart: '<path d="M4 20h16"/><path d="M7 16.5V11M12 16.5V6.5M17 16.5v-8"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  left: '<path d="m14.5 6-6 6 6 6"/>',
+  right: '<path d="m9.5 6 6 6-6 6"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.2A1.7 1.7 0 0 0 13.8 4.5H6.2A1.7 1.7 0 0 0 4.5 6.2v7.6a1.7 1.7 0 0 0 1.7 1.7h2.3"/>',
+  print: '<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/>',
+  trash: '<path d="M4.5 7h15"/><path d="M9.5 7V5.2a1.2 1.2 0 0 1 1.2-1.2h2.6a1.2 1.2 0 0 1 1.2 1.2V7"/><path d="m6.5 7 .9 11.3a2 2 0 0 0 2 1.7h5.2a2 2 0 0 0 2-1.7L17.5 7"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+  star: '<path d="m12 3.8 2.5 5.1 5.6.8-4 4 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-4 5.6-.8z"/>',
+  help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.6M12 16.8v.1"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.5A7.5 7.5 0 0 0 6.9 6.5l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.6 1.5l.5 2.5h4l.5-2.5a7.5 7.5 0 0 0 2.6-1.5l2.3.9 2-3.4z"/>',
+  download: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
+  upload: '<path d="M12 16V5"/><path d="m7 9.5 5-5 5 5"/><path d="M5 20h14"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  pen: '<path d="M14.5 5.5 18.5 9.5"/><path d="M4 20l1-4.5L15.8 4.7a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19 4 20z"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  alert: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17v.1"/>',
+  sparkle: '<path d="M12 4v4M12 16v4M4 12h4M16 12h4M6.5 6.5l2.5 2.5M15 15l2.5 2.5M6.5 17.5 9 15M15 9l2.5-2.5"/>',
+  pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  camera: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.4"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 17.5 5-4.5 4 3.5 2.5-2 4.5 3.5"/>',
+  receipt: '<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>',
+  tag: '<path d="M3.5 12.3V4.5a1 1 0 0 1 1-1h7.8l8.2 8.2a1.4 1.4 0 0 1 0 2l-6.8 6.8a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.4"/>',
+  grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+  rows: '<rect x="4" y="5" width="16" height="4" rx="1.3"/><rect x="4" y="10" width="16" height="4" rx="1.3"/><rect x="4" y="15" width="16" height="4" rx="1.3"/>',
+  hand: '<path d="M4 14.5h3l4.5 1.5a1.6 1.6 0 0 0 1-3L9 12"/><path d="M7 19.5h6.5l6.3-3.6a1.6 1.6 0 0 0-1.6-2.8L14 15"/><path d="M4 12.5v8"/><path d="M14.5 4.5h5v5"/><path d="m19.5 4.5-6 6"/>',
+  back: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  wrench: '<path d="M15 4.5a4.5 4.5 0 0 0-4.2 6.1L4.5 16.9a1.9 1.9 0 0 0 2.6 2.6l6.3-6.3A4.5 4.5 0 0 0 19.5 9l-2.7 2.7-2.6-.5-.5-2.6z"/>',
+  tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8M12 17v3"/>',
+  phone: '<rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 18h2"/>',
+  sofa: '<path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M6 18v2M18 18v2"/>',
+  pot: '<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20M9 6.5c0-1.5 1-1.5 1-3M14 6.5c0-1.5 1-1.5 1-3"/>',
+  shirt: '<path d="M8 4 4 6.5 5.5 11 7.5 10v10h9V10l2 1L20 6.5 16 4c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>',
+  ball: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5M12 3.5C9.5 6 8.5 9 8.5 12s1 6 3.5 8.5"/>',
+  doc: '<path d="M6.5 3.5h7l4 4v13h-11z"/><path d="M13.5 3.5v4h4M9 12h6M9 15.5h6"/>',
+  leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>',
+  dots: '<circle cx="6" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18" cy="12" r="1.2" fill="currentColor"/>',
+};
+function icon(n, cls = '') { return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ICONS.box}</svg>`; }
+function hydrateIcons(root = document) { root.querySelectorAll('i[data-icon]').forEach(el => { const t = document.createElement('template'); t.innerHTML = icon(el.dataset.icon, el.className); el.replaceWith(t.content.firstChild); }); }
+
+/* ---------- Helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pad2 = n => String(n).padStart(2, '0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('packer.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('packer.' + k, JSON.stringify(v)); return true; } catch { toast('저장 공간이 부족해서 저장하지 못했어요', { err: true }); return false; } },
+};
+const DAY = 864e5;
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+function dk(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+function parseDk(s) { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); }
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function addMonths(d, n) { const x = new Date(d); const day = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() + n); const last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(day, last)); return x; }
+function today0() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+const todayKey = () => dk(today0());
+function ddays(key) { return Math.round((parseDk(key) - today0()) / DAY); }
+function fdate(key) { if (!key) return ''; const d = parseDk(key); return `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`; }
+function fdateShort(key) { if (!key) return ''; const d = parseDk(key); return `${String(d.getFullYear()).slice(2)}.${pad2(d.getMonth() + 1)}`; }
+function age(key) {
+  if (!key) return ''; const a = parseDk(key), b = today0(); if (a > b) return '산 예정';
+  let m = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(); if (b.getDate() < a.getDate()) m--;
+  if (m < 1) { const d = Math.round((b - a) / DAY); return d === 0 ? '오늘' : `${d}일 전`; }
+  const y = Math.floor(m / 12), r = m % 12; return y ? (r ? `${y}년 ${r}개월` : `${y}년`) + ' 됐어요' : `${m}개월 됐어요`;
+}
+function won(n) { return (Math.round(n) || 0).toLocaleString('ko-KR') + '원'; }
+function wonShort(n) { n = Math.round(n) || 0; if (n >= 1e8) return (n / 1e8).toFixed(n >= 1e9 ? 0 : 1).replace(/\.0$/, '') + '억원'; if (n >= 1e4) return Math.round(n / 1e4).toLocaleString('ko-KR') + '만원'; return n.toLocaleString('ko-KR') + '원'; }
+function download(name, data, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+let toastTimer;
+function toast(msg, { err = false, action, onAction, ms = 3200 } = {}) {
+  const t = $('#toast'); $('#toastMsg').textContent = msg; t.classList.toggle('err', err);
+  const b = $('#toastAct'); b.hidden = !action; b.textContent = action || ''; b.onclick = () => { t.classList.remove('show'); onAction && onAction(); };
+  t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), action ? Math.max(ms, 6000) : ms);
+}
+function confirmDlg(title, msg, okLabel = '확인', danger = false, html = false) {
+  return new Promise(res => {
+    const d = $('#cfDlg'); $('#cfT').textContent = title; if (html) $('#cfM').innerHTML = msg; else $('#cfM').textContent = msg;
+    const ok = $('#cfOk'); ok.textContent = okLabel; ok.className = 'btn ' + (danger ? 'rec' : 'primary');
+    const done = v => { d.close(); res(v); };
+    ok.onclick = () => done(true); $('#cfNo').onclick = () => done(false); d.oncancel = e => { e.preventDefault(); done(false); };
+    d.showModal();
+  });
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {} ta.remove(); return ok;
+}
+function numGet(el) { const i = $('input', el); return clamp(Math.round(+i.value || +i.min || 1), +i.min || 1, +i.max || 99); }
+function numSet(el, v) { $('input', el).value = v; }
+function numBind(el, onChange) {
+  el.addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return; numSet(el, clamp(numGet(el) + +b.dataset.d, +$('input', el).min || 1, +$('input', el).max || 99)); onChange && onChange(numGet(el)); });
+  $('input', el).addEventListener('change', () => { numSet(el, numGet(el)); onChange && onChange(numGet(el)); });
+}
+const priceVal = s => +String(s || '').replace(/[^\d]/g, '') || 0;
+function bindWon(inp) { inp.addEventListener('input', () => { const v = inp.value.replace(/[^\d]/g, ''); inp.value = v ? (+v).toLocaleString('ko-KR') : ''; }); }
+
+/* Hangul initial-consonant search: "ㄹㅂㅊㅅㄱ" finds 로봇청소기 */
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function chosung(s) { let o = ''; for (const ch of String(s)) { const c = ch.charCodeAt(0) - 0xAC00; o += c >= 0 && c <= 11171 ? CHO[Math.floor(c / 588)] : ch; } return o; }
+const isChoOnly = s => /^[ㄱ-ㅎ]+$/.test(s);
+const norm = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+
+Object.assign(ICONS, {
+  bag: '<rect x="4" y="7.5" width="16" height="12.5" rx="2.2"/><path d="M9 7.5V5.2A1.2 1.2 0 0 1 10.2 4h3.6A1.2 1.2 0 0 1 15 5.2v2.3M8.5 7.5V20M15.5 7.5V20"/>',
+  plane: '<path d="M10.6 13.4 4 11l1.3-1.5 7 .8 4.4-4.5a1.8 1.8 0 0 1 2.5 2.5l-4.5 4.4.8 7L14 21l-2.4-6.6-3 2.9.3 2.2-1.2 1-1.4-3-3-1.4 1-1.2 2.2.3z"/>',
+  book: '<path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5"/>',
+  user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5a7 7 0 0 1 14 0"/>',
+  drop: '<path d="M12 3.5s-6 6.4-6 10.5a6 6 0 0 0 12 0c0-4.1-6-10.5-6-10.5z"/>',
+  pill: '<path d="M10.2 5.6a4 4 0 0 1 5.7 0l2.5 2.5a4 4 0 0 1 0 5.7l-4.6 4.6a4 4 0 0 1-5.7 0l-2.5-2.5a4 4 0 0 1 0-5.7z"/><path d="m8 8 8 8"/>',
+  mount: '<path d="m2.8 19 6.7-11.5 4.2 7 2.2-3.5L21.2 19z"/>',
+  baby: '<circle cx="12" cy="12" r="8.5"/><path d="M9 14.3a3.6 3.6 0 0 0 6 0"/><path d="M9.3 10h.01M14.7 10h.01" stroke-width="2.4"/>',
+  paw: '<circle cx="6.8" cy="10.3" r="1.8"/><circle cx="10.2" cy="6.6" r="1.8"/><circle cx="13.8" cy="6.6" r="1.8"/><circle cx="17.2" cy="10.3" r="1.8"/><path d="M8.4 17.2c0-2.5 1.6-4.8 3.6-4.8s3.6 2.3 3.6 4.8c0 1.5-1.4 2.3-3.6 2.3s-3.6-.8-3.6-2.3z"/>',
+  list: '<path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="m3.8 6.5 1.3 1.3 2.2-2.4M3.8 12l1.3 1.3 2.2-2.4M3.8 17.5l1.3 1.3 2.2-2.4"/>',
+  scale: '<path d="M6.3 8.5h11.4l2 11.5H4.3z"/><circle cx="12" cy="5.5" r="2.2"/>',
+  refresh: '<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4.5v4.2h-4.2"/>',
+  bolt: '<path d="M13 3 5.5 13.5H12L11 21l7.5-10.5H12z"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/>',
+  cart: '<path d="M3.5 4.5h2.2l2 10.5h10l2-7.5H6.6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/>',
+  car: '<path d="M4.5 16.5V12l2-5h11l2 5v4.5"/><path d="M3.5 12.5h17v4h-17z"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/>',
+});
+
+/* ---------- Domain ---------- */
+const CATS = [
+  { k: 'doc', n: '서류·돈', ic: 'doc', b: '#E3E9F3', f: '#3D5A80' },
+  { k: 'cloth', n: '옷', ic: 'shirt', b: '#EAF0E2', f: '#4D6B2E' },
+  { k: 'wash', n: '세면·위생', ic: 'drop', b: '#E4EEEE', f: '#2E5558' },
+  { k: 'beauty', n: '화장품', ic: 'sparkle', b: '#F6E9E6', f: '#8B3A33' },
+  { k: 'med', n: '약·건강', ic: 'pill', b: '#F3E7DC', f: '#6E4429' },
+  { k: 'elec', n: '전자기기', ic: 'phone', b: '#EFE9F2', f: '#5D4470' },
+  { k: 'gear', n: '여행용품', ic: 'bag', b: '#F0EADD', f: '#5E665F' },
+  { k: 'out', n: '야외·운동', ic: 'mount', b: '#E8EFE8', f: '#244D3A' },
+  { k: 'kid', n: '아이', ic: 'baby', b: '#FBF0E0', f: '#8A5A1B' },
+  { k: 'pet', n: '반려동물', ic: 'paw', b: '#F1ECE3', f: '#6B5537' },
+  { k: 'food', n: '먹거리', ic: 'pot', b: '#F5EBDD', f: '#7A4E26' },
+  { k: 'todo', n: '출발 전 할 일', ic: 'home', b: '#E7E3DA', f: '#33403A' },
+  { k: 'etc', n: '기타', ic: 'box', b: '#F0EADD', f: '#5E665F' },
+];
+const catOf = k => CATS.find(c => c.k === k) || CATS[CATS.length - 1];
+const catStyle = k => { const c = catOf(k); return `--cb:${c.b};--cf:${c.f}`; };
+const CLIMATE = [['hot', '더움'], ['mild', '선선함'], ['cold', '추움'], ['rain', '비·눈 소식']];
+const ACTS = [['flight', '비행기'], ['drive', '자동차'], ['city', '도시·관광'], ['beach', '해변·물놀이'], ['hike', '등산·트레킹'], ['camp', '캠핑'], ['ski', '스키·눈놀이'], ['biz', '출장·업무'], ['formal', '격식 자리'], ['sport', '운동'], ['kid', '아이와 함께'], ['pet', '반려동물과 함께']];
+const HARD = new Set(['kid', 'pet']);
+const TOK = Object.fromEntries([...CLIMATE, ...ACTS, ['abroad', '해외'], ['dom', '국내']]);
+const BAGK = [
+  { k: 'cabin', n: '기내', ic: 'bag', lim: 10 },
+  { k: 'checked', n: '위탁', ic: 'bag', lim: 23 },
+  { k: 'personal', n: '몸에 지님', ic: 'user', lim: 0 },
+  { k: 'car', n: '차', ic: 'car', lim: 0 },
+  { k: 'other', n: '기타', ic: 'bag', lim: 0 },
+];
+const bagK = k => BAGK.find(b => b.k === k) || BAGK[4];
+const BAG_PRESETS = [
+  { name: '기내용 캐리어', kind: 'cabin', limit: 10 },
+  { name: '위탁 캐리어', kind: 'checked', limit: 23 },
+  { name: '배낭', kind: 'other', limit: 0 },
+  { name: '작은 가방', kind: 'personal', limit: 0 },
+  { name: '차 트렁크', kind: 'car', limit: 0 },
+];
+const FLAGS = [['last', '출발 직전', ''], ['liq', '액체', 'warn'], ['batt', '배터리', 'warn'], ['nocab', '기내 제한', 'warn'], ['cons', '소모품', 'gray']];
+
+/* Default library: [name, cat, n, per(t|d|n), max, conds, grams, flags, perPerson] */
+const LIB_DEF = [
+  ['여권', 'doc', 1, 't', 0, 'abroad', 40, 'last', 1],
+  ['신분증', 'doc', 1, 't', 0, '', 10, 'last', 1],
+  ['지갑', 'doc', 1, 't', 0, '', 150, 'last', 0],
+  ['현금 조금', 'doc', 1, 't', 0, '', 0, '', 0],
+  ['외화', 'doc', 1, 't', 0, 'abroad', 0, '', 0],
+  ['해외 결제 카드', 'doc', 1, 't', 0, 'abroad', 10, '', 0],
+  ['항공권·탑승권', 'doc', 1, 't', 0, 'flight', 0, 'last', 0],
+  ['숙소 예약 확인', 'doc', 1, 't', 0, '', 0, '', 0],
+  ['여행자 보험 증서', 'doc', 1, 't', 0, 'abroad', 0, '', 0],
+  ['여권 사본·증명사진', 'doc', 1, 't', 0, 'abroad', 10, '', 0],
+  ['운전면허증', 'doc', 1, 't', 0, 'drive', 10, '', 0],
+  ['국제운전면허증', 'doc', 1, 't', 0, 'abroad drive', 20, '', 0],
+  ['명함', 'doc', 1, 't', 0, 'biz', 50, '', 0],
+  ['볼펜', 'doc', 1, 't', 0, 'abroad biz', 10, '', 0],
+
+  ['속옷', 'cloth', 1, 'd', 7, '', 60, '', 1],
+  ['양말', 'cloth', 1, 'd', 7, '', 50, '', 1],
+  ['상의', 'cloth', 1, 'd', 5, '', 180, '', 1],
+  ['하의', 'cloth', 0.5, 'd', 3, '', 400, '', 1],
+  ['잠옷', 'cloth', 1, 't', 0, '', 300, '', 1],
+  ['얇은 겉옷', 'cloth', 1, 't', 0, 'mild rain flight', 400, '', 1],
+  ['두꺼운 외투', 'cloth', 1, 't', 0, 'cold ski', 1000, '', 1],
+  ['목도리·장갑·모자', 'cloth', 1, 't', 0, 'cold ski', 250, '', 1],
+  ['내복', 'cloth', 0.5, 'd', 3, 'cold ski', 200, '', 1],
+  ['반바지', 'cloth', 1, 't', 0, 'hot beach', 200, '', 1],
+  ['모자·선캡', 'cloth', 1, 't', 0, 'hot beach hike', 100, '', 1],
+  ['선글라스', 'cloth', 1, 't', 0, 'hot beach ski', 40, '', 1],
+  ['편한 신발', 'cloth', 1, 't', 0, 'city hike sport', 600, '', 1],
+  ['샌들·슬리퍼', 'cloth', 1, 't', 0, 'hot beach camp', 300, '', 1],
+  ['정장·격식 옷', 'cloth', 1, 't', 0, 'formal biz', 1200, '', 1],
+  ['구두', 'cloth', 1, 't', 0, 'formal biz', 800, '', 1],
+  ['우비', 'cloth', 1, 't', 0, 'rain hike', 200, '', 1],
+  ['운동복', 'cloth', 1, 't', 0, 'sport', 400, '', 1],
+
+  ['칫솔', 'wash', 1, 't', 0, '', 20, '', 1],
+  ['치약', 'wash', 1, 't', 0, '', 100, 'liq cons', 0],
+  ['샴푸·린스', 'wash', 1, 't', 0, '', 250, 'liq cons', 0],
+  ['바디워시', 'wash', 1, 't', 0, '', 200, 'liq cons', 0],
+  ['폼클렌징', 'wash', 1, 't', 0, '', 120, 'liq', 0],
+  ['수건', 'wash', 1, 't', 0, 'camp beach hike', 300, '', 1],
+  ['면도기', 'wash', 1, 't', 0, '', 80, '', 0],
+  ['빗·머리끈', 'wash', 1, 't', 0, '', 50, '', 0],
+  ['생리용품', 'wash', 1, 't', 0, '', 100, 'cons', 0],
+  ['물티슈', 'wash', 1, 't', 0, '', 200, 'cons', 0],
+  ['휴대용 휴지', 'wash', 1, 't', 0, '', 60, 'cons', 0],
+  ['드라이기', 'wash', 1, 't', 0, 'camp', 500, '', 0],
+  ['빨래 세제·빨래망', 'wash', 1, 't', 0, 'N5', 200, 'cons', 0],
+
+  ['스킨·로션', 'beauty', 1, 't', 0, '', 200, 'liq', 0],
+  ['선크림', 'beauty', 1, 't', 0, 'hot beach hike ski', 100, 'liq', 0],
+  ['화장품 파우치', 'beauty', 1, 't', 0, '', 300, '', 0],
+  ['렌즈·세척액', 'beauty', 1, 't', 0, '', 120, 'liq', 0],
+  ['립밤', 'beauty', 1, 't', 0, 'cold ski', 15, '', 0],
+
+  ['상비약 (진통제·소화제)', 'med', 1, 't', 0, '', 50, '', 0],
+  ['먹는 약', 'med', 1, 't', 0, '', 50, 'last', 1],
+  ['밴드·연고', 'med', 1, 't', 0, '', 50, '', 0],
+  ['멀미약', 'med', 1, 't', 0, 'drive flight', 10, '', 0],
+  ['마스크', 'med', 1, 't', 0, '', 30, 'cons', 0],
+  ['손 소독제', 'med', 1, 't', 0, '', 60, 'liq', 0],
+  ['모기 기피제', 'med', 1, 't', 0, 'hot camp hike', 100, 'liq', 0],
+  ['체온계', 'med', 1, 't', 0, 'kid', 30, '', 0],
+
+  ['휴대폰', 'elec', 1, 't', 0, '', 200, 'last', 1],
+  ['휴대폰 충전기·케이블', 'elec', 1, 't', 0, '', 80, 'last', 1],
+  ['보조배터리', 'elec', 1, 't', 0, '', 250, 'batt', 0],
+  ['멀티탭', 'elec', 1, 't', 0, 'N2', 300, '', 0],
+  ['여행용 변환 플러그', 'elec', 1, 't', 0, 'abroad', 100, '', 0],
+  ['유심·eSIM·포켓 와이파이', 'elec', 1, 't', 0, 'abroad', 30, '', 0],
+  ['노트북·충전기', 'elec', 1, 't', 0, 'biz', 1800, 'last', 0],
+  ['이어폰', 'elec', 1, 't', 0, '', 50, '', 0],
+  ['카메라·메모리카드', 'elec', 1, 't', 0, 'city beach hike', 600, '', 0],
+  ['태블릿·전자책', 'elec', 1, 't', 0, 'flight', 500, '', 0],
+  ['방수팩', 'elec', 1, 't', 0, 'beach', 50, '', 0],
+
+  ['캐리어 자물쇠', 'gear', 1, 't', 0, 'flight', 50, '', 0],
+  ['목베개', 'gear', 1, 't', 0, 'flight', 200, '', 1],
+  ['안대·귀마개', 'gear', 1, 't', 0, 'flight', 30, '', 0],
+  ['지퍼백·파우치', 'gear', 1, 't', 0, '', 100, '', 0],
+  ['접이식 장바구니', 'gear', 1, 't', 0, '', 80, '', 0],
+  ['접이식 우산', 'gear', 1, 't', 0, 'rain', 300, '', 0],
+  ['텀블러·물병', 'gear', 1, 't', 0, 'hike sport camp', 300, '', 0],
+  ['보조 가방', 'gear', 1, 't', 0, 'city', 300, '', 0],
+  ['기내용 투명 지퍼백 (1L)', 'gear', 1, 't', 0, 'flight', 10, '', 0],
+
+  ['수영복', 'out', 1, 't', 0, 'beach', 200, '', 1],
+  ['래시가드', 'out', 1, 't', 0, 'beach', 300, '', 1],
+  ['아쿠아슈즈', 'out', 1, 't', 0, 'beach', 300, '', 1],
+  ['비치타월', 'out', 1, 't', 0, 'beach', 500, '', 0],
+  ['스노클 장비', 'out', 1, 't', 0, 'beach', 400, '', 0],
+  ['등산화', 'out', 1, 't', 0, 'hike', 900, '', 1],
+  ['등산 스틱', 'out', 1, 't', 0, 'hike', 500, 'nocab', 0],
+  ['헤드랜턴', 'out', 1, 't', 0, 'hike camp', 100, '', 0],
+  ['텐트', 'out', 1, 't', 0, 'camp', 3000, '', 0],
+  ['침낭', 'out', 1, 't', 0, 'camp', 1500, '', 1],
+  ['매트', 'out', 1, 't', 0, 'camp', 800, '', 1],
+  ['캠핑 의자', 'out', 1, 't', 0, 'camp', 1500, '', 1],
+  ['캠핑 랜턴', 'out', 1, 't', 0, 'camp', 400, '', 0],
+  ['버너·가스', 'out', 1, 't', 0, 'camp', 1200, 'nocab', 0],
+  ['코펠·식기', 'out', 1, 't', 0, 'camp', 1200, '', 0],
+  ['아이스박스', 'out', 1, 't', 0, 'camp', 2000, '', 0],
+  ['스키복', 'out', 1, 't', 0, 'ski', 1500, '', 1],
+  ['고글·스키 장갑', 'out', 1, 't', 0, 'ski', 400, '', 1],
+  ['핫팩', 'out', 1, 'd', 6, 'cold ski', 50, 'cons', 0],
+  ['운동 장비', 'out', 1, 't', 0, 'sport', 800, '', 0],
+
+  ['기저귀', 'kid', 5, 'd', 40, 'kid', 40, 'cons', 0],
+  ['분유·젖병', 'kid', 1, 't', 0, 'kid', 600, '', 0],
+  ['아기 물티슈', 'kid', 1, 't', 0, 'kid', 300, 'cons', 0],
+  ['아이 갈아입을 옷', 'kid', 1, 'd', 7, 'kid', 200, '', 0],
+  ['아이 간식', 'kid', 1, 't', 0, 'kid', 300, 'cons', 0],
+  ['장난감·그림책', 'kid', 1, 't', 0, 'kid', 300, '', 0],
+  ['아이 해열제', 'kid', 1, 't', 0, 'kid', 100, 'liq', 0],
+  ['유모차', 'kid', 1, 't', 0, 'kid city', 6000, '', 0],
+  ['카시트', 'kid', 1, 't', 0, 'kid drive', 8000, '', 0],
+
+  ['사료·간식', 'pet', 1, 't', 0, 'pet', 800, 'cons', 0],
+  ['밥그릇·물그릇', 'pet', 1, 't', 0, 'pet', 200, '', 0],
+  ['목줄·하네스', 'pet', 1, 't', 0, 'pet', 150, '', 0],
+  ['배변 봉투·패드', 'pet', 1, 't', 0, 'pet', 200, 'cons', 0],
+  ['이동장', 'pet', 1, 't', 0, 'pet', 1500, '', 0],
+  ['접종 기록', 'pet', 1, 't', 0, 'pet', 0, '', 0],
+
+  ['간식', 'food', 1, 't', 0, 'drive hike camp', 300, 'cons', 0],
+  ['생수', 'food', 1, 't', 0, 'drive hike', 500, 'cons', 0],
+  ['커피·차 스틱', 'food', 1, 't', 0, 'N3', 100, 'cons', 0],
+  ['컵라면·밑반찬', 'food', 1, 't', 0, 'abroad N4', 400, 'cons', 0],
+
+  ['가스 밸브 잠그기', 'todo', 1, 't', 0, '', 0, 'last', 0],
+  ['창문·현관 잠그기', 'todo', 1, 't', 0, '', 0, 'last', 0],
+  ['쓰레기·음식물 버리기', 'todo', 1, 't', 0, '', 0, 'last', 0],
+  ['전기 플러그 뽑기', 'todo', 1, 't', 0, '', 0, 'last', 0],
+  ['냉장고 상할 음식 정리', 'todo', 1, 't', 0, 'N2', 0, '', 0],
+  ['보일러 외출 모드', 'todo', 1, 't', 0, 'cold', 0, 'last', 0],
+  ['화분 물 주기', 'todo', 1, 't', 0, 'N3', 0, '', 0],
+  ['택배 보관·배송 미루기', 'todo', 1, 't', 0, 'N4', 0, '', 0],
+  ['환전하기', 'todo', 1, 't', 0, 'abroad', 0, '', 0],
+  ['로밍·eSIM 신청', 'todo', 1, 't', 0, 'abroad', 0, '', 0],
+  ['온라인 체크인', 'todo', 1, 't', 0, 'flight', 0, '', 0],
+  ['날씨 다시 확인', 'todo', 1, 't', 0, '', 0, '', 0],
+];
+function libFromDef() {
+  return LIB_DEF.map((r, i) => ({ id: 'L' + String(i + 1).padStart(3, '0'), name: r[0], cat: r[1], n: r[2], per: r[3], max: r[4], c: r[5], w: r[6], fl: r[7] ? r[7].split(' ') : [], pp: !!r[8], use: 0, skip: 0 }));
+}
+
+/* ---------- State ---------- */
+const DEF_S = { group: 'cat', showW: true, sink: true, fold: false };
+let D = store.get('data', null);
+let S = Object.assign({}, DEF_S, store.get('settings', {}));
+let tab = store.get('tab', 'pack');
+const F = { q: '', f: 'all', bag: '', who: '' };
+const LF = { q: '', cat: '' };
+function save() { D.updated = Date.now(); store.set('data', D); }
+function saveS() { store.set('settings', S); }
+const cur = () => D.trips.find(t => t.id === D.cur) || null;
+const has = (it, f) => (it.fl || []).includes(f);
+function setFlag(o, f, on) { o.fl = (o.fl || []).filter(x => x !== f); if (on) o.fl.push(f); }
+
+/* ---------- Trip math ---------- */
+function tripDays(t) { if (!t.start || !t.end) return 3; return Math.max(1, Math.round((parseDk(t.end) - parseDk(t.start)) / DAY) + 1); }
+const tripNights = t => tripDays(t) - 1;
+function tripSet(t) { return new Set([...(t.acts || []), ...(t.climate || []), t.abroad ? 'abroad' : 'dom']); }
+function tripLen(t) { const d = tripDays(t); return d === 1 ? '당일' : `${d - 1}박 ${d}일`; }
+function tripDates(t) {
+  if (!t.start) return '날짜 미정';
+  const a = parseDk(t.start), b = parseDk(t.end || t.start);
+  const f = d => `${d.getMonth() + 1}.${d.getDate()}(${WD[d.getDay()]})`;
+  return t.end && t.end !== t.start ? `${a.getFullYear() !== today0().getFullYear() ? a.getFullYear() + '. ' : ''}${f(a)} ~ ${f(b)}` : f(a);
+}
+function dday(t) {
+  if (!t.start) return { t: '날짜 미정', s: 'gray' };
+  const s = ddays(t.start), e = ddays(t.end || t.start);
+  if (s > 0) return { t: `D-${s}`, s: s <= 3 ? 'warn' : '' };
+  if (s === 0) return { t: '오늘 출발', s: 'bad' };
+  if (e >= 0) return { t: `여행 ${-s + 1}일째`, s: '' };
+  return { t: '다녀옴', s: 'gray' };
+}
+function libMatch(l, t) {
+  const set = tripSet(t), nights = tripNights(t);
+  const toks = String(l.c || '').split(/\s+/).filter(Boolean);
+  let opt = 0, hit = 0;
+  for (const k of toks) {
+    if (/^N\d+$/.test(k)) { if (nights < +k.slice(1)) return false; continue; }
+    if (k === 'abroad' || k === 'dom' || HARD.has(k)) { if (!set.has(k)) return false; continue; }
+    opt++; if (set.has(k)) hit++;
+  }
+  return !opt || hit > 0;
+}
+function libQty(l, t) {
+  const n = +l.n || 1, max = +l.max || 99;
+  const q = l.per === 'd' ? Math.ceil(n * tripDays(t)) : l.per === 'n' ? Math.ceil(n * Math.max(1, tripNights(t))) : Math.ceil(n);
+  return clamp(q, 1, max);
+}
+const skippy = l => (l.skip || 0) >= 2 && (l.skip || 0) > (l.use || 0);
+function mkItem(o) {
+  return Object.assign({ id: uid(), name: '', cat: 'etc', qty: 1, who: '', bag: '', w: 0, fl: [], lib: '', packed: false, back: false, unused: false, buy: false, note: '' }, o);
+}
+function autoBag(t, it) {
+  if (it.cat === 'todo' || !t.bags.length) return '';
+  const k = kind => (t.bags.find(b => b.kind === kind) || {}).id;
+  const flight = (t.acts || []).includes('flight');
+  const big = k('checked') || k('car') || k('other') || k('cabin') || k('personal');
+  if (it.cat === 'doc' || (has(it, 'last') && it.cat !== 'elec')) return k('personal') || k('cabin') || big;
+  if (has(it, 'batt') || it.cat === 'elec' || it.cat === 'med') return k('cabin') || k('personal') || big;
+  if (flight && (has(it, 'liq') || has(it, 'nocab'))) return k('checked') || k('car') || k('other') || big;
+  return big || t.bags[0].id;
+}
+function genFromLib(t, skipOld = true) {
+  const out = [];
+  for (const l of D.lib) {
+    if (!libMatch(l, t)) continue;
+    if (skipOld && skippy(l)) continue;
+    const base = { name: l.name, cat: l.cat, qty: libQty(l, t), w: +l.w || 0, fl: [...(l.fl || [])], lib: l.id };
+    if (l.pp && t.people.length > 1) t.people.forEach(p => out.push(mkItem(Object.assign({}, base, { fl: [...base.fl], who: p.id }))));
+    else out.push(mkItem(Object.assign({}, base, { who: l.pp && t.people.length === 1 ? t.people[0].id : '' })));
+  }
+  out.forEach(it => it.bag = autoBag(t, it));
+  return out;
+}
+function copyItems(t, src) {
+  return src.map(s => { const it = mkItem({ name: s.name, cat: s.cat, qty: s.qty, w: s.w || 0, fl: [...(s.fl || [])], lib: s.lib || '', note: s.note || '' });
+    if (s.who) { const srcP = (s._people || []).find(p => p.id === s.who); const p = srcP && t.people.find(x => x.name === srcP.name); it.who = p ? p.id : ''; }
+    it.bag = autoBag(t, it); return it; });
+}
+
+/* ---------- Derived ---------- */
+const tracked = (t, it) => t.phase !== 'back' || (!has(it, 'cons') && it.cat !== 'todo');
+function isDone(t, it) { return t.phase === 'back' ? it.back : it.packed; }
+function progress(t) {
+  const arr = t.items.filter(it => tracked(t, it));
+  const done = arr.filter(it => isDone(t, it)).length;
+  return { done, total: arr.length, pct: arr.length ? done / arr.length : 0 };
+}
+const bagById = (t, id) => t.bags.find(b => b.id === id);
+const whoById = (t, id) => t.people.find(p => p.id === id);
+function bagWeight(t, bid) { return t.items.filter(it => it.bag === bid).reduce((s, it) => s + (+it.w || 0) * (+it.qty || 1), 0); }
+function kg(g) { g = Math.round(g); if (g < 1000) return g + 'g'; return (g / 1000).toFixed(g >= 10000 ? 1 : 2).replace(/\.?0+$/, '') + 'kg'; }
+function warnings(t) {
+  const W = [];
+  const flight = (t.acts || []).includes('flight');
+  for (const b of t.bags) {
+    if (+b.limit > 0) { const w = bagWeight(t, b.id); if (w > b.limit * 1000) W.push({ s: 'bad', ic: 'scale', h: `<b>${esc(b.name)}</b> 무게가 한도를 넘어요 (${kg(w)} / ${b.limit}kg)`, bag: b.id }); }
+  }
+  if (flight) {
+    const batt = t.items.filter(it => has(it, 'batt') && (bagById(t, it.bag) || {}).kind === 'checked');
+    if (batt.length) W.push({ s: 'bad', ic: 'bolt', h: `<b>${batt.map(i => esc(i.name)).join(', ')}</b>: 보조배터리 같은 리튬 배터리는 위탁 수하물에 넣을 수 없어요. 기내 가방으로 옮기세요.`, ids: batt.map(i => i.id) });
+    const liq = t.items.filter(it => has(it, 'liq') && ['cabin', 'personal'].includes((bagById(t, it.bag) || {}).kind));
+    if (liq.length) W.push({ s: '', ic: 'drop', h: `기내 가방에 액체류 ${liq.length}개: 보통 100ml 이하 용기만, 1L 투명 지퍼백 하나까지 가져갈 수 있어요.`, ids: liq.map(i => i.id) });
+    const nc = t.items.filter(it => has(it, 'nocab') && ['cabin', 'personal'].includes((bagById(t, it.bag) || {}).kind));
+    if (nc.length) W.push({ s: 'bad', ic: 'alert', h: `<b>${nc.map(i => esc(i.name)).join(', ')}</b>: 기내 반입이 안 될 수 있어요.`, ids: nc.map(i => i.id) });
+  }
+  if (t.phase === 'pack' && t.start) {
+    const s = ddays(t.start);
+    if (s >= 0 && s <= 7) {
+      const buy = t.items.filter(it => it.buy && !it.packed);
+      if (buy.length) W.push({ s: s <= 2 ? 'bad' : '', ic: 'cart', h: `살 것이 ${buy.length}개 남았어요. 출발까지 ${s ? s + '일' : '오늘'}.`, f: 'buy' });
+    }
+    if (t.abroad && s >= 0 && s <= 3) { const pp = t.items.find(it => /여권/.test(it.name) && !/사본/.test(it.name) && !it.packed); if (pp) W.push({ s: 'bad', ic: 'doc', h: '여권을 아직 안 챙겼어요. 유효기간도 한 번 더 확인하세요.' }); }
+  }
+  if (t.phase === 'pack' && t.end && ddays(t.end) < 0) W.push({ s: '', ic: 'clock', h: '여행이 끝났어요. 위에서 <b>다녀온 뒤</b>로 바꾸고 안 쓴 물건을 표시해 보세요.' });
+  return W;
+}
+function libOnly(name) { const n = norm(name); return D.lib.find(l => norm(l.name) === n); }
+
+/* ---------- Search ---------- */
+function matchQ(s, q) {
+  if (!q) return true; const qs = q.trim(); if (!qs) return true;
+  if (isChoOnly(qs.replace(/\s/g, ''))) return chosung(s).replace(/\s/g, '').includes(qs.replace(/\s/g, ''));
+  return norm(s).includes(norm(qs));
+}
+
+/* ---------- Render: tabs ---------- */
+function setTab(t) {
+  tab = t; store.set('tab', t);
+  $$('#tabs .tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  $('#vPack').hidden = t !== 'pack'; $('#vTrips').hidden = t !== 'trips'; $('#vLib').hidden = t !== 'lib';
+  renderAll();
+}
+function renderAll() {
+  const t = cur();
+  $('#nLeft').textContent = t ? progress(t).total - progress(t).done : 0;
+  $('#nTrips').textContent = D.trips.length;
+  $('#nLib').textContent = D.lib.length;
+  if (tab === 'pack') renderPack(); else if (tab === 'trips') renderTrips(); else renderLib();
+  renderSide(); renderApplied();
+}
+function renderApplied() {
+  const a = []; const t = cur();
+  if (tab === 'pack' && t) {
+    if (F.bag) { const b = bagById(t, F.bag); a.push(`<button class="achip" data-clear="bag">${icon('bag')}${esc(F.bag === '__none' ? '가방 미정' : b ? b.name : '')}${icon('x')}</button>`); }
+    if (F.who) { const p = whoById(t, F.who); a.push(`<button class="achip" data-clear="who">${icon('user')}${esc(F.who === '__all' ? '같이 쓰는 것' : p ? p.name : '')}${icon('x')}</button>`); }
+    if (F.q) a.push(`<button class="achip" data-clear="q">${icon('search')}“${esc(F.q)}”${icon('x')}</button>`);
+  }
+  $('#applied').innerHTML = a.join('');
+}
+
+/* ---------- Render: pack ---------- */
+function filterSeg(t) {
+  const back = t.phase === 'back', done = t.phase === 'done';
+  const cnt = f => t.items.filter(it => passF(t, it, f)).length;
+  const opts = done ? [['all', '전체'], ['unused', '안 씀']] : [['all', '전체'], ['left', back ? '안 챙긴 것' : '남은 것'], ['buy', '살 것'], ['last', '출발 직전']];
+  if (back) opts.splice(2, 2);
+  if (!opts.some(o => o[0] === F.f)) F.f = 'all';
+  $('#pFilter').innerHTML = opts.map(([k, n]) => `<button data-f="${k}" aria-pressed="${F.f === k}">${n}${k !== 'all' ? `<span class="n">${cnt(k)}</span>` : ''}</button>`).join('');
+}
+function passF(t, it, f) {
+  if (f === 'left') return tracked(t, it) && !isDone(t, it);
+  if (f === 'buy') return it.buy;
+  if (f === 'last') return has(it, 'last');
+  if (f === 'unused') return it.unused;
+  return true;
+}
+function visibleItems(t) {
+  return t.items.filter(it => passF(t, it, F.f)
+    && (!F.bag || (F.bag === '__none' ? !bagById(t, it.bag) : it.bag === F.bag))
+    && (!F.who || (F.who === '__all' ? !whoById(t, it.who) : it.who === F.who))
+    && matchQ(it.name + ' ' + (it.note || '') + ' ' + catOf(it.cat).n, F.q));
+}
+function groupsOf(t, arr) {
+  const G = new Map();
+  const put = (k, h, ic, sty) => { if (!G.has(k)) G.set(k, { k, h, ic, sty, items: [] }); return G.get(k); };
+  if (S.group === 'bag') {
+    t.bags.forEach(b => put(b.id, b.name, bagK(b.kind).ic, ''));
+    arr.forEach(it => { const b = bagById(t, it.bag); (b ? G.get(b.id) : put('__none', it.cat === 'todo' ? '가방 없음 · 할 일' : '가방 미정', 'box', '')).items.push(it); });
+  } else if (S.group === 'who') {
+    t.people.forEach(p => put(p.id, p.name, 'user', ''));
+    arr.forEach(it => { const p = whoById(t, it.who); (p ? G.get(p.id) : put('__all', '같이 쓰는 것', 'layers', '')).items.push(it); });
+  } else {
+    CATS.forEach(c => put(c.k, c.n, c.ic, catStyle(c.k)));
+    arr.forEach(it => (G.get(it.cat) || G.get('etc')).items.push(it));
+  }
+  return [...G.values()].filter(g => g.items.length);
+}
+function itemRow(t, it) {
+  const back = t.phase === 'back', dn = t.phase === 'done';
+  const done = dn ? !it.unused : isDone(t, it);
+  const dim = back && !tracked(t, it);
+  const tags = [];
+  if (it.buy && !it.packed) tags.push('<span class="tagb bad">살 것</span>');
+  if (has(it, 'last') && !it.packed && !dn) tags.push('<span class="tagb warn">출발 직전</span>');
+  if (dim && it.cat !== 'todo') tags.push('<span class="tagb gray">다 쓰는 물건</span>');
+  if (dn && it.unused) tags.push('<span class="tagb gray">안 씀</span>');
+  const l = it.lib && D.lib.find(x => x.id === it.lib);
+  if (!dn && t.phase === 'pack' && l && skippy(l)) tags.push(`<span class="tagb gray">지난 여행 ${l.skip}번 안 씀</span>`);
+  const meta = [];
+  if (S.group !== 'bag' && it.cat !== 'todo') { const b = bagById(t, it.bag); meta.push(b ? b.name : '가방 미정'); }
+  if (S.group !== 'cat') meta.push(catOf(it.cat).n);
+  if (S.showW && +it.w && it.cat !== 'todo') meta.push(kg((+it.w) * (+it.qty || 1)));
+  if (it.note) meta.push(it.note);
+  const who = S.group !== 'who' && whoById(t, it.who);
+  const ckIcon = dn && it.unused ? icon('x') : icon('check');
+  return `<div class="si${done && !dn ? ' done' : ''}${dn && it.unused ? ' unused' : ''}${dim ? ' dim' : ''}${it.cat === 'todo' ? ' todo' : ''}" data-id="${it.id}" tabindex="0" role="checkbox" aria-checked="${done}">
+    <span class="ck${dn && it.unused ? ' x' : ''}"${dn && !it.unused ? ' style="background:var(--dark);box-shadow:none;color:#fff"' : ''}>${ckIcon}</span>
+    <div class="tx"><div class="nm">${esc(it.name)}${it.cat !== 'todo' && (+it.qty || 1) > 1 ? `<span class="q">×${it.qty}</span>` : ''}${who ? `<span class="who">${esc(who.name)}</span>` : ''}${tags.length ? `<span class="tags">${tags.join('')}</span>` : ''}</div>${meta.length ? `<div class="mt">${esc(meta.join(' · '))}</div>` : ''}</div>
+    ${!dn && it.cat !== 'todo' ? `<button class="mini" data-q="-1" title="하나 빼기">${icon('minus')}</button><button class="mini" data-q="1" title="하나 더">${icon('plus')}</button>` : ''}
+    <button class="mini" data-edit title="고치기">${icon('pen')}</button>
+  </div>`;
+}
+function renderPack() {
+  const t = cur(); const body = $('#pBody');
+  $('#pGroup').value = S.group;
+  if (!t) {
+    $('#pFilter').innerHTML = '';
+    body.innerHTML = `<div class="empty"><b>아직 여행이 없어요</b>어디로 떠나는지 알려 주면<br>날짜와 날씨, 일정에 맞춰 짐 목록을 만들어 드려요.<br><button class="btn primary" data-act="newTrip">${icon('plus')}새 여행 만들기</button></div>`;
+    return;
+  }
+  filterSeg(t);
+  const arr = visibleItems(t);
+  const p = progress(t), dd = dday(t);
+  const phaseTxt = t.phase === 'back' ? '돌아올 때 확인' : t.phase === 'done' ? '다녀온 뒤 정리' : '짐 싸는 중';
+  let h = `<div class="hero"><span class="dd">${esc(dd.t)}</span><h3>${esc(t.name)}</h3><p>${esc([t.dest, tripDates(t), tripLen(t), t.people.length ? t.people.map(x => x.name).join(', ') : ''].filter(Boolean).join(' · '))}</p>
+    ${t.phase === 'done' ? `<div class="hp"><span>${phaseTxt}</span><span>안 쓴 물건 <b>${t.items.filter(i => i.unused).length}</b>개</span></div>` : `<div class="bar"><i style="width:${(p.pct * 100).toFixed(1)}%"></i></div><div class="hp"><span>${phaseTxt}</span><span><b>${p.done}</b> / ${p.total} · ${Math.round(p.pct * 100)}%</span></div>`}</div>`;
+  if (t.phase !== 'done') h += `<div class="qadd"><input class="inp" id="qaName" list="libNames" maxlength="40" placeholder="빠뜨린 짐 바로 넣기" autocomplete="off" /><div class="num" id="qaQty"><button data-d="-1" type="button">${icon('minus')}</button><input type="number" min="1" max="99" value="1" inputmode="numeric" /><button data-d="1" type="button">${icon('plus')}</button></div><button class="btn primary" id="qaAdd">${icon('plus')}넣기</button></div>`;
+  else h += `<div class="note ok" style="margin:0 0 14px">여행에서 안 쓴 물건을 눌러 표시하세요. 오른쪽에서 <b>다음 여행에 반영</b>을 누르면 자주 안 쓰는 물건은 다음 추천에서 빠져요.</div>`;
+  if (!arr.length) {
+    h += `<div class="empty"><b>${t.items.length ? (F.f === 'left' ? '다 챙겼어요' : '맞는 짐이 없어요') : '목록이 비어 있어요'}</b>${t.items.length ? (F.f === 'left' ? '빠뜨린 건 없는지 출발 직전 목록을 한 번 더 보세요.' : '찾기나 필터를 풀어 보세요.') : '위에서 바로 넣거나, 오른쪽에서 추천을 받아 보세요.'}</div>`;
+  } else {
+    for (const g of groupsOf(t, arr)) {
+      let items = g.items;
+      if (S.sink && t.phase !== 'done') items = [...items.filter(i => !isDone(t, i)), ...items.filter(i => isDone(t, i))];
+      const tr = g.items.filter(i => tracked(t, i)); const gd = tr.filter(i => isDone(t, i)).length;
+      const all = tr.length && gd === tr.length && t.phase !== 'done';
+      const folded = all && S.fold && !F.q && F.f === 'all';
+      h += `<div class="grp${all ? ' allin' : ''}"><div class="grp-h"><span class="gi" style="${g.sty || '--cb:var(--hover);--cf:var(--ink-2)'}">${icon(g.ic)}</span>${esc(g.h)}<span class="gp">${t.phase === 'done' ? g.items.length : `${gd}/${tr.length}`}</span><span class="grow"></span>${t.phase !== 'done' && tr.length ? `<button data-gall="${g.k}">${all ? '모두 풀기' : '모두 체크'}</button>` : ''}</div>${folded ? '' : `<div class="rows">${items.map(it => itemRow(t, it)).join('')}</div>`}</div>`;
+    }
+  }
+  body.innerHTML = h;
+  const qn = $('#qaQty'); if (qn) numBind(qn);
+}
+
+/* ---------- Render: trips ---------- */
+function tripCard(t) {
+  const p = progress(t), dd = dday(t);
+  const past = t.end && ddays(t.end) < 0;
+  const acts = (t.acts || []).slice(0, 4).map(a => `<span class="tagb gray">${esc(TOK[a])}</span>`).join('');
+  return `<div class="tc${t.id === D.cur ? ' on' : ''}${past ? ' past' : ''}" data-trip="${t.id}" tabindex="0">
+    <div class="th"><b>${esc(t.name)}</b><span class="tagb ${dd.s}">${esc(dd.t)}</span><button class="mini danger" data-tact="del" title="지우기" style="margin:-6px -8px 0 0">${icon('trash')}</button></div>
+    <div class="tm">${esc([t.dest, tripDates(t), tripLen(t)].filter(Boolean).join(' · '))}</div>
+    <div class="tf"><span class="tagb">${t.abroad ? '해외' : '국내'}</span>${acts}</div>
+    <div class="progress" style="margin:2px 0 0"><span class="bar"><i style="width:${(p.pct * 100).toFixed(1)}%"></i></span><span><b>${p.done}</b>/${p.total}</span></div>
+    <div class="ta"><button class="btn sm line" data-tact="open">${icon('list')}열기</button><button class="btn sm ghost" data-tact="edit">${icon('pen')}정보</button><button class="btn sm ghost" data-tact="dup">${icon('copy')}복사</button></div>
+  </div>`;
+}
+function renderTrips() {
+  const up = D.trips.filter(t => !t.end || ddays(t.end) >= 0).sort((a, b) => (a.start || '9') < (b.start || '9') ? -1 : 1);
+  const past = D.trips.filter(t => t.end && ddays(t.end) < 0).sort((a, b) => a.start < b.start ? 1 : -1);
+  $('#tCount').innerHTML = `여행 <b>${D.trips.length}</b> · 템플릿 <b>${D.tpls.length}</b>`;
+  let h = '';
+  if (!D.trips.length) h += `<div class="empty"><b>첫 여행을 만들어 보세요</b>날짜와 일정을 고르면 짐 목록이 알아서 채워져요.<br><button class="btn primary" data-act="newTrip">${icon('plus')}새 여행</button></div>`;
+  if (up.length) h += `<div class="grp-h">다가오는 여행<span class="v">${up.length}</span><span class="grow"></span></div><div class="tgrid">${up.map(tripCard).join('')}</div>`;
+  if (past.length) h += `<div class="grp-h">다녀온 여행<span class="v">${past.length}</span><span class="grow"></span></div><div class="tgrid">${past.map(tripCard).join('')}</div>`;
+  h += `<div class="grp-h">템플릿<span class="v">${D.tpls.length}</span><span class="grow"></span></div>`;
+  h += D.tpls.length ? `<div class="rows">${D.tpls.map(tp => `<div class="si" data-tpl="${tp.id}"><span class="gi" style="width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--mint);color:var(--dark)">${icon('layers', 'sm')}</span><div class="tx"><div class="nm">${esc(tp.name)}</div><div class="mt">짐 ${tp.items.length}개${tp.acts && tp.acts.length ? ' · ' + tp.acts.map(a => TOK[a]).join(', ') : ''}</div></div><button class="btn sm line" data-tpact="use">${icon('plus')}이걸로 새 여행</button><button class="mini danger" data-tpact="del" title="지우기">${icon('trash')}</button></div>`).join('')}</div>`
+    : `<div class="note">자주 가는 여행(주말 캠핑, 본가, 출장)은 짐 싸기 탭 오른쪽에서 <b>템플릿으로 저장</b>해 두면 다음에 그대로 불러올 수 있어요.</div>`;
+  $('#tBody').innerHTML = h;
+}
+
+/* ---------- Render: library ---------- */
+function ruleText(l) {
+  const n = +l.n || 1;
+  let s = l.per === 'd' ? `하루 ${n}개` : l.per === 'n' ? `하룻밤 ${n}개` : `${n}개`;
+  if (l.per !== 't' && +l.max) s += `, 최대 ${l.max}`;
+  if (l.pp) s += ' · 사람마다';
+  return s;
+}
+function condTags(l) {
+  return String(l.c || '').split(/\s+/).filter(Boolean).map(k => /^N\d+$/.test(k) ? `<span class="tagb gray">${k.slice(1)}박 이상</span>` : `<span class="tagb${k === 'abroad' || k === 'dom' || HARD.has(k) ? ' warn' : ''}">${esc(TOK[k] || k)}</span>`).join('') || '<span class="tagb gray">언제나</span>';
+}
+function renderLib() {
+  const sel = $('#lCat');
+  if (!sel.options.length) sel.innerHTML = `<option value="">모든 분류</option>` + CATS.map(c => `<option value="${c.k}">${c.n}</option>`).join('');
+  sel.value = LF.cat;
+  const arr = D.lib.filter(l => (!LF.cat || l.cat === LF.cat) && matchQ(l.name, LF.q));
+  if (!arr.length) { $('#lBody').innerHTML = `<div class="empty"><b>맞는 물건이 없어요</b>새 물건을 사전에 넣어 보세요.</div>`; return; }
+  let h = '';
+  for (const c of CATS) {
+    const g = arr.filter(l => l.cat === c.k); if (!g.length) continue;
+    h += `<div class="grp"><div class="grp-h"><span class="gi" style="${catStyle(c.k)}">${icon(c.ic)}</span>${c.n}<span class="gp">${g.length}</span><span class="grow"></span></div><div class="rows">${g.map(l => {
+      const fl = (l.fl || []).map(f => { const d = FLAGS.find(x => x[0] === f); return d ? `<span class="tagb ${d[2]}">${d[1]}</span>` : ''; }).join('');
+      const use = (l.use || l.skip) ? ` · ${l.use || 0}번 씀, ${l.skip || 0}번 안 씀` : '';
+      return `<div class="si lr" data-lib="${l.id}" tabindex="0"><div class="tx"><div class="nm">${esc(l.name)}${c.k !== 'todo' ? `<span class="rule">${esc(ruleText(l))}</span>` : ''}<span class="tags">${condTags(l)}${fl}${skippy(l) ? '<span class="tagb gray">자주 안 씀</span>' : ''}</span></div><div class="mt">${+l.w && c.k !== 'todo' ? kg(+l.w) + ' / 1개' : ''}${use}</div></div><button class="mini" data-edit title="고치기">${icon('pen')}</button></div>`;
+    }).join('')}</div></div>`;
+  }
+  $('#lBody').innerHTML = h;
+}
+
+/* ---------- Render: side ---------- */
+function renderSide() {
+  const t = cur(); const sb = $('#sBody');
+  if (tab === 'lib') {
+    $('#sTitle').textContent = '물건 사전'; $('#sSub').textContent = `${D.lib.length}개 · 새 여행 추천의 기준`;
+    const sk = D.lib.filter(skippy);
+    sb.innerHTML = `<div class="sec"><h3>추천은 이렇게 해요</h3><p class="hint">새 여행을 만들 때 여기 있는 물건 중 그 여행에 맞는 것만 골라 넣어요.</p><ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--ink-2);line-height:1.75">
+      <li><b>조건이 없으면</b> 언제나 넣어요.</li><li><b>날씨, 일정</b>은 하나라도 맞으면 넣어요.</li><li><span class="tagb warn">해외</span> <span class="tagb warn">국내</span> <span class="tagb warn">아이</span> <span class="tagb warn">반려동물</span>과 <b>며칠 이상</b>은 꼭 맞아야 넣어요.</li><li><b>하루마다</b>는 여행 날 수만큼 곱하고 최대에서 멈춰요.</li><li><b>사람마다</b>는 같이 가는 사람 수만큼 따로 넣어요.</li></ul></div>
+      ${sk.length ? `<div class="sec"><h3>자주 안 쓴 물건 <span class="v">${sk.length}</span></h3><p class="hint">다음 추천에서 빠져요. 고쳐서 기록을 지우면 다시 넣어요.</p><div class="slist">${sk.map(l => `<button class="sitem" data-lib="${l.id}"><span class="tx"><b>${esc(l.name)}</b><small>${l.use || 0}번 씀, ${l.skip}번 안 씀</small></span></button>`).join('')}</div></div>` : ''}
+      <div class="sec"><h3>사전 관리</h3><div class="btns g2"><button class="btn line" data-act="newLib">${icon('plus')}물건 추가</button><button class="btn line danger" data-act="resetLib">${icon('refresh')}처음 사전으로</button></div></div>`;
+    return;
+  }
+  if (tab === 'trips') {
+    $('#sTitle').textContent = '여행 기록'; $('#sSub').textContent = D.trips.length ? `${D.trips.length}번의 여행` : '아직 여행이 없어요';
+    const days = D.trips.reduce((s, x) => s + tripDays(x), 0);
+    const names = new Map();
+    D.trips.forEach(x => new Set(x.items.filter(i => !i.lib && i.cat !== 'todo' && !libOnly(i.name)).map(i => i.name)).forEach(n => names.set(n, (names.get(n) || 0) + 1)));
+    const reg = [...names].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    sb.innerHTML = `<div class="sec"><div class="kpis"><div class="kpi"><div class="k">여행</div><div class="v">${D.trips.length}<small>번</small></div></div><div class="kpi"><div class="k">여행한 날</div><div class="v">${days}<small>일</small></div></div><div class="kpi"><div class="k">해외</div><div class="v">${D.trips.filter(x => x.abroad).length}<small>번</small></div></div></div></div>
+      ${reg.length ? `<div class="sec"><h3>사전에 없는 단골 짐</h3><p class="hint">여러 여행에 직접 넣은 물건이에요. 사전에 넣으면 다음부터 알아서 추천해요.</p><div class="slist">${reg.map(([n, c]) => `<div class="sitem"><span class="tx"><b>${esc(n)}</b><small>${c}번의 여행</small></span><button class="linkbtn" data-tolib="${esc(n)}">사전에 넣기</button></div>`).join('')}</div></div>` : ''}
+      <div class="sec"><h3>새로 시작</h3><div class="btns g2"><button class="btn primary" data-act="newTrip">${icon('plus')}새 여행</button><button class="btn line" data-act="importTrip">${icon('upload')}여행 불러오기</button></div><input type="file" id="tripFile" accept=".json,application/json" hidden /></div>`;
+    return;
+  }
+  if (!t) { $('#sTitle').textContent = '짐 싸기'; $('#sSub').textContent = ''; sb.innerHTML = `<div class="sec"><p class="hint">여행을 만들면 여기에서 가방 무게, 주의할 점, 나누기와 인쇄를 볼 수 있어요.</p><button class="btn primary block" data-act="newTrip">${icon('plus')}새 여행</button></div>`; return; }
+  $('#sTitle').textContent = t.name; $('#sSub').textContent = [tripDates(t), tripLen(t)].join(' · ');
+  const p = progress(t);
+  const W = warnings(t);
+  const buyN = t.items.filter(i => i.buy && !i.packed).length;
+  let h = `<div class="sec" style="padding-top:12px"><div class="seg" id="phaseSeg"><button data-ph="pack" aria-pressed="${t.phase === 'pack'}">짐 싸기</button><button data-ph="back" aria-pressed="${t.phase === 'back'}">돌아올 때</button><button data-ph="done" aria-pressed="${t.phase === 'done'}">다녀온 뒤</button></div>
+    ${D.trips.length > 1 ? `<select class="inp" id="tripSel" style="margin-top:8px">${D.trips.map(x => `<option value="${x.id}"${x.id === t.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>`;
+  if (t.phase !== 'done') h += `<div class="sec"><div class="kpis"><button class="kpi" data-f="all"><div class="k">${t.phase === 'back' ? '다시 챙김' : '챙김'}</div><div class="v">${p.done}<small>/${p.total}</small></div></button><button class="kpi" data-f="left"><div class="k">남음</div><div class="v">${p.total - p.done}</div></button><button class="kpi" data-f="buy"><div class="k">살 것</div><div class="v" style="${buyN ? 'color:var(--rec)' : ''}">${buyN}</div></button></div></div>`;
+  if (W.length) h += `<div class="sec"><h3>확인해 주세요 <span class="v">${W.length}</span></h3><div class="warns">${W.map((w, i) => `<button class="warn-i ${w.s}" data-warn="${i}">${icon(w.ic)}<span>${w.h}</span></button>`).join('')}</div></div>`;
+  // bags
+  h += `<div class="sec"><h3>가방 <span class="v">${t.bags.length}</span></h3><div class="slist">${t.bags.map(b => {
+    const its = t.items.filter(i => i.bag === b.id); const w = bagWeight(t, b.id); const lim = +b.limit || 0; const r = lim ? w / (lim * 1000) : 0;
+    const dn = its.filter(i => tracked(t, i) && isDone(t, i)).length, tot = its.filter(i => tracked(t, i)).length;
+    return `<div class="sitem${F.bag === b.id ? ' on' : ''}" data-bag="${b.id}" role="button" tabindex="0"><span class="bi">${icon(bagK(b.kind).ic)}</span><span class="tx"><b>${esc(b.name)}</b><small>${bagK(b.kind).n} · ${dn}/${tot} 챙김${S.showW ? ` · ${kg(w)}${lim ? ` / ${lim}kg` : ''}` : ''}</small>${S.showW && lim ? `<div class="bagw"><div class="bar"><i class="${r > 1 ? 'over' : r > .9 ? 'near' : ''}" style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div></div>` : ''}</span><button class="mini" data-bagedit="${b.id}" title="가방 고치기">${icon('pen')}</button></div>`;
+  }).join('')}${t.items.some(i => i.cat !== 'todo' && !bagById(t, i.bag)) ? `<div class="sitem${F.bag === '__none' ? ' on' : ''}" data-bag="__none" role="button" tabindex="0"><span class="bi">${icon('box')}</span><span class="tx"><b>가방 미정</b><small>${t.items.filter(i => i.cat !== 'todo' && !bagById(t, i.bag)).length}개</small></span></div>` : ''}</div>
+    <div class="btns" style="margin-top:8px"><button class="btn sm line" data-act="addBag">${icon('plus')}가방 추가</button>${t.bags.length > 1 ? `<button class="btn sm ghost" data-act="rebag">${icon('refresh')}가방 다시 나누기</button>` : ''}</div></div>`;
+  if (t.people.length > 1) h += `<div class="sec"><h3>사람</h3><div class="chips">${t.people.map(x => { const its = t.items.filter(i => i.who === x.id && tracked(t, i)); return `<button class="chip" data-who="${x.id}" aria-pressed="${F.who === x.id}">${esc(x.name)} <small>${its.filter(i => isDone(t, i)).length}/${its.length}</small></button>`; }).join('')}<button class="chip" data-who="__all" aria-pressed="${F.who === '__all'}">같이 쓰는 것</button></div></div>`;
+  if (t.phase === 'done') {
+    const unl = t.items.filter(i => !i.lib && i.cat !== 'todo' && !libOnly(i.name));
+    h += `<div class="sec"><h3>다음 여행에 반영</h3><p class="hint">${t.fed ? '반영했어요. 표시를 바꿨다면 다시 반영할 수 있어요.' : `안 쓴 물건 ${t.items.filter(i => i.unused).length}개를 사전 기록에 남겨요. 두 번 넘게 안 쓴 물건은 다음 추천에서 빠져요.`}</p><button class="btn primary block" data-act="feed">${icon('check')}${t.fed ? '다시 반영하기' : '다음 여행에 반영'}</button>
+      ${unl.length ? `<p class="hint" style="margin-top:12px">사전에 없는 물건이에요. 넣어 두면 다음에 추천해요.</p><div class="slist">${unl.map(i => `<div class="sitem"><span class="tx"><b>${esc(i.name)}</b><small>${catOf(i.cat).n}</small></span><button class="linkbtn" data-tolib-item="${i.id}">사전에 넣기</button></div>`).join('')}</div>` : ''}</div>`;
+  }
+  h += `<div class="sec"><h3>목록 관리</h3><div class="btns g2">
+    <button class="btn line" data-act="copyText">${icon('copy')}글로 복사</button>
+    <button class="btn line" data-act="print">${icon('print')}인쇄</button>
+    <button class="btn line" data-act="regen">${icon('sparkle')}추천 더 받기</button>
+    <button class="btn line" data-act="saveTpl">${icon('layers')}템플릿으로 저장</button>
+    <button class="btn line" data-act="editTrip">${icon('pen')}여행 정보</button>
+    <button class="btn line" data-act="exportTrip">${icon('download')}이 여행 파일로</button>
+    <button class="btn line" data-act="uncheck">${icon('back')}체크 모두 풀기</button>
+    <button class="btn line" data-act="clearBuy">${icon('cart')}살 것 표시 풀기</button>
+  </div></div>`;
+  sb.innerHTML = h;
+}
+
+/* ---------- Actions: items ---------- */
+let undoSnap = null;
+function snap() { undoSnap = JSON.stringify(D); }
+function undoToast(msg) { const s = undoSnap; toast(msg, { action: '되돌리기', onAction: () => { D = JSON.parse(s); save(); renderAll(); } }); }
+function toggleItem(id) {
+  const t = cur(); const it = t && t.items.find(i => i.id === id); if (!it) return;
+  if (t.phase === 'done') it.unused = !it.unused;
+  else if (t.phase === 'back') it.back = !it.back;
+  else { it.packed = !it.packed; if (it.packed && it.buy) it.buy = false; }
+  save(); renderAll();
+  if (t.phase !== 'done') { const p = progress(t); if (p.total && p.done === p.total && isDone(t, it)) toast(t.phase === 'back' ? '빠짐없이 다 챙겼어요. 조심히 돌아오세요.' : '짐을 다 쌌어요. 즐거운 여행 되세요.'); }
+}
+function changeQty(id, d) {
+  const t = cur(); const it = t.items.find(i => i.id === id); if (!it) return;
+  it.qty = clamp((+it.qty || 1) + d, 1, 99); save(); renderAll();
+}
+function quickAdd() {
+  const t = cur(); if (!t) return;
+  const inp = $('#qaName'); const name = inp.value.trim(); if (!name) { inp.focus(); return; }
+  const q = numGet($('#qaQty'));
+  const l = libOnly(name);
+  const it = mkItem({ name, qty: q, cat: l ? l.cat : guessCat(name), w: l ? +l.w || 0 : 0, fl: l ? [...(l.fl || [])] : [], lib: l ? l.id : '', who: F.who && F.who !== '__all' ? F.who : '' });
+  it.bag = F.bag && F.bag !== '__none' ? F.bag : autoBag(t, it);
+  t.items.push(it); save(); renderAll();
+  toast(`${name}을(를) ${catOf(it.cat).n}에 넣었어요`);
+  setTimeout(() => { const i = $('#qaName'); if (i) i.focus(); }, 0);
+}
+const GUESS = [[/여권|카드|현금|지갑|표|티켓|예약|면허|보험|신분/, 'doc'], [/옷|셔츠|바지|치마|양말|속옷|모자|신발|외투|패딩|코트|자켓|재킷|후드|니트|원피스|장갑|목도리/, 'cloth'], [/칫솔|치약|샴푸|린스|수건|비누|면도|휴지|티슈|세안|클렌징|바디/, 'wash'], [/로션|크림|화장|립|렌즈|향수|팩|선크림/, 'beauty'], [/약|밴드|파스|소독|마스크|영양제|비타민/, 'med'], [/폰|충전|배터리|케이블|노트북|태블릿|카메라|이어폰|헤드폰|어댑터|플러그|멀티탭|드론|시계/, 'elec'], [/텐트|침낭|수영|스노클|등산|스키|캠핑|라켓|공|튜브|낚시/, 'out'], [/기저귀|분유|젖병|아기|유모차|카시트/, 'kid'], [/사료|목줄|배변|이동장|하네스/, 'pet'], [/라면|간식|물|커피|차|과자|김치|반찬|도시락/, 'food'], [/잠그기|끄기|버리기|맡기기|확인|신청|예약하기|주기|뽑기/, 'todo']];
+function guessCat(name) { for (const [re, c] of GUESS) if (re.test(name)) return c; return 'etc'; }
+function groupAll(key) {
+  const t = cur(); const arr = visibleItems(t);
+  const g = groupsOf(t, arr).find(x => x.k === key); if (!g) return;
+  const tr = g.items.filter(i => tracked(t, i)); const all = tr.every(i => isDone(t, i));
+  snap();
+  tr.forEach(i => { if (t.phase === 'back') i.back = !all; else { i.packed = !all; if (i.packed) i.buy = false; } });
+  save(); renderAll(); undoToast(all ? `${g.h} 체크를 풀었어요` : `${g.h}을(를) 모두 체크했어요`);
+}
+
+/* ---------- Item dialog ---------- */
+let itEditing = null;
+function fillSelects(t) {
+  $('#itCat').innerHTML = CATS.map(c => `<option value="${c.k}">${c.n}</option>`).join('');
+  $('#itBag').innerHTML = `<option value="">가방 미정</option>` + t.bags.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
+  $('#itWho').innerHTML = `<option value="">같이 써요</option>` + t.people.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+}
+function openItem(id) {
+  const t = cur(); if (!t) { openTrip(); return; }
+  fillSelects(t);
+  const it = id ? t.items.find(i => i.id === id) : null; itEditing = id || null;
+  $('#itT').textContent = it ? '짐 고치기' : '짐 넣기'; $('#itOk').textContent = it ? '저장' : '넣기';
+  $('#itDel').hidden = !it;
+  const o = it || mkItem({ who: F.who && F.who !== '__all' ? F.who : '', bag: F.bag && F.bag !== '__none' ? F.bag : '' });
+  $('#itName').value = o.name; $('#itCat').value = o.cat; numSet($('#itQty'), o.qty || 1);
+  $('#itBag').value = bagById(t, o.bag) ? o.bag : ''; $('#itWho').value = whoById(t, o.who) ? o.who : '';
+  $('#itW').value = +o.w || '';
+  $('#itBuy').checked = !!o.buy; $('#itLast').checked = has(o, 'last'); $('#itLiq').checked = has(o, 'liq'); $('#itBatt').checked = has(o, 'batt'); $('#itNoCab').checked = has(o, 'nocab'); $('#itCons').checked = has(o, 'cons');
+  $('#itNote').value = o.note || '';
+  const inLib = it && (it.lib && D.lib.some(l => l.id === it.lib) || libOnly(it.name));
+  $('#itToLibW').hidden = !!inLib; $('#itToLib').checked = false;
+  $('#itDlg').showModal(); if (!it) setTimeout(() => $('#itName').focus(), 30);
+}
+function itNameChanged() {
+  if (itEditing) return; const l = libOnly($('#itName').value); const t = cur();
+  if (l) { $('#itCat').value = l.cat; $('#itW').value = +l.w || ''; $('#itLast').checked = (l.fl || []).includes('last'); $('#itLiq').checked = (l.fl || []).includes('liq'); $('#itBatt').checked = (l.fl || []).includes('batt'); $('#itNoCab').checked = (l.fl || []).includes('nocab'); $('#itCons').checked = (l.fl || []).includes('cons'); numSet($('#itQty'), libQty(l, t)); $('#itToLibW').hidden = true; }
+  else { $('#itToLibW').hidden = false; const g = guessCat($('#itName').value); if (g !== 'etc') $('#itCat').value = g; }
+}
+function saveItem() {
+  const t = cur(); const name = $('#itName').value.trim(); if (!name) { $('#itName').focus(); return; }
+  let it = itEditing && t.items.find(i => i.id === itEditing);
+  const isNew = !it; if (!it) it = mkItem({});
+  it.name = name; it.cat = $('#itCat').value; it.qty = numGet($('#itQty')); it.bag = $('#itBag').value; it.who = $('#itWho').value; it.w = Math.max(0, Math.round(+$('#itW').value || 0));
+  it.buy = $('#itBuy').checked; it.note = $('#itNote').value.trim();
+  setFlag(it, 'last', $('#itLast').checked); setFlag(it, 'liq', $('#itLiq').checked); setFlag(it, 'batt', $('#itBatt').checked); setFlag(it, 'nocab', $('#itNoCab').checked); setFlag(it, 'cons', $('#itCons').checked);
+  const l = libOnly(name); if (l && !it.lib) it.lib = l.id;
+  if (!$('#itToLibW').hidden && $('#itToLib').checked && !l) { const nl = { id: 'U' + uid(), name, cat: it.cat, n: 1, per: 't', max: 0, c: '', w: it.w, fl: [...it.fl], pp: false, use: 0, skip: 0 }; D.lib.push(nl); it.lib = nl.id; }
+  if (isNew) { if (!it.bag && it.cat !== 'todo') it.bag = autoBag(t, it); t.items.push(it); }
+  save(); $('#itDlg').close(); renderAll(); toast(isNew ? `${name}을(를) 넣었어요` : '고쳤어요');
+}
+function delItem() {
+  const t = cur(); const it = t.items.find(i => i.id === itEditing); if (!it) return;
+  snap(); t.items = t.items.filter(i => i !== it); save(); $('#itDlg').close(); renderAll(); undoToast(`${it.name}을(를) 뺐어요`);
+}
+
+/* ---------- Trip dialog ---------- */
+let tdEditing = null, tdBags = [], tdState = {};
+function chipHTML(list, on) { return list.map(([k, n]) => `<button class="chip" data-k="${k}" aria-pressed="${on.includes(k)}">${n}</button>`).join(''); }
+function openTrip(id, opts = {}) {
+  const t = id ? D.trips.find(x => x.id === id) : null; tdEditing = id || null;
+  const base = t || opts.base || null;
+  $('#tdT').innerHTML = (t ? '여행 정보' : '새 여행') + `<small>${t ? '바꾼 날짜와 일정은 추천 더 받기에 쓰여요' : '어디로, 언제, 무엇을 하는지 알려 주면 짐 목록을 만들어 드려요'}</small>`;
+  const st = addDays(today0(), 14);
+  $('#tdName').value = base ? (t ? base.name : base.name + (opts.copy ? ' (복사)' : '')) : '';
+  $('#tdDest').value = base ? base.dest || '' : '';
+  $('#tdStart').value = t ? t.start || '' : dk(st); $('#tdEnd').value = t ? t.end || '' : dk(addDays(st, base ? tripDays(base) - 1 : 2));
+  tdState = { abroad: base ? !!base.abroad : false, climate: base ? [...(base.climate || [])] : ['mild'], acts: base ? [...(base.acts || [])] : ['city'], src: opts.src || (base && opts.copy ? 'trip' : 'lib'), srcId: opts.srcId || (base && opts.copy ? base.id : '') };
+  $('#tdPeople').value = base ? base.people.map(p => p.name).join(', ') : '나';
+  tdBags = base ? base.bags.map(b => ({ name: b.name, kind: b.kind, limit: b.limit })) : [];
+  $('#tdBagsF').hidden = !!t; $('#tdSrcF').hidden = !!t; $('#tdDel').hidden = !t;
+  $('#tdOk').textContent = t ? '저장' : '만들기';
+  if (!t && !base) autoBagsFor();
+  tdRender(); $('#tripDlg').showModal();
+  if (!t) setTimeout(() => $('#tdName').focus(), 30);
+}
+function autoBagsFor() {
+  const a = tdState.acts; const names = a.includes('flight') ? ['기내용 캐리어', '위탁 캐리어', '작은 가방'] : a.includes('drive') ? ['차 트렁크', '작은 가방'] : ['배낭', '작은 가방'];
+  tdBags = BAG_PRESETS.filter(p => names.includes(p.name)).map(p => Object.assign({}, p));
+}
+function tdTrip() {
+  const people = $('#tdPeople').value.split(/[,，、]/).map(s => s.trim()).filter(Boolean).slice(0, 12).map(n => ({ id: uid(), name: n }));
+  return { name: $('#tdName').value.trim(), dest: $('#tdDest').value.trim(), start: $('#tdStart').value, end: $('#tdEnd').value || $('#tdStart').value, abroad: tdState.abroad, climate: tdState.climate, acts: tdState.acts, people, bags: tdBags.map(b => Object.assign({ id: uid() }, b)), items: [] };
+}
+function tdRender() {
+  $$('#tdAbroad button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === '1') === tdState.abroad));
+  $('#tdClimate').innerHTML = chipHTML(CLIMATE, tdState.climate);
+  $('#tdActs').innerHTML = chipHTML(ACTS, tdState.acts);
+  $('#tdBags').innerHTML = BAG_PRESETS.map(p => `<button class="chip" data-bag="${esc(p.name)}" aria-pressed="${tdBags.some(b => b.name === p.name)}">${icon(bagK(p.kind).ic, 'sm')}${esc(p.name)}</button>`).join('') + tdBags.filter(b => !BAG_PRESETS.some(p => p.name === b.name)).map(b => `<button class="chip" data-bag="${esc(b.name)}" aria-pressed="true">${esc(b.name)}</button>`).join('');
+  const s = $('#tdStart').value, e = $('#tdEnd').value;
+  $('#tdLen').textContent = s && e ? (e < s ? '날짜를 확인하세요' : tripLen({ start: s, end: e })) : '';
+  $$('#tdSrc button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === tdState.src));
+  const sel = $('#tdSrcSel');
+  if (tdState.src === 'tpl' || tdState.src === 'trip') {
+    const list = tdState.src === 'tpl' ? D.tpls : D.trips;
+    sel.hidden = false;
+    sel.innerHTML = list.length ? list.map(x => `<option value="${x.id}">${esc(x.name)} · 짐 ${x.items.length}개</option>`).join('') : `<option value="">${tdState.src === 'tpl' ? '저장한 템플릿이 없어요' : '지난 여행이 없어요'}</option>`;
+    if (tdState.srcId && list.some(x => x.id === tdState.srcId)) sel.value = tdState.srcId; else tdState.srcId = list[0] ? list[0].id : '';
+  } else sel.hidden = true;
+  $('#tdSkipW').hidden = tdState.src !== 'lib';
+  if (!tdEditing) {
+    const draft = tdTrip(); const items = tdItems(draft);
+    const cats = {}; items.forEach(i => cats[i.cat] = (cats[i.cat] || 0) + 1);
+    $('#tdPrev').innerHTML = tdState.src === 'empty' ? '빈 목록으로 시작해요. 짐 싸기 탭에서 하나씩 넣으면 돼요.' : items.length ? `짐 <b>${items.length}</b>개를 넣어요 · ${CATS.filter(c => cats[c.k]).map(c => `${c.n} ${cats[c.k]}`).join(', ')}` : '넣을 짐이 없어요.';
+  }
+}
+function tdItems(draft) {
+  if (tdState.src === 'empty') return [];
+  if (tdState.src === 'lib') return genFromLib(draft, $('#tdSkip').checked);
+  const src = (tdState.src === 'tpl' ? D.tpls : D.trips).find(x => x.id === tdState.srcId);
+  if (!src) return [];
+  return copyItems(draft, src.items.map(i => Object.assign({}, i, { _people: src.people || [] })));
+}
+function saveTrip() {
+  const draft = tdTrip();
+  if (draft.start && draft.end && draft.end < draft.start) { toast('돌아오는 날이 떠나는 날보다 빨라요', { err: true }); return; }
+  if (!draft.name) draft.name = (draft.dest || '새 여행') + (draft.start ? ' ' + tripLen(draft) : '');
+  if (tdEditing) {
+    const t = D.trips.find(x => x.id === tdEditing);
+    Object.assign(t, { name: draft.name, dest: draft.dest, start: draft.start, end: draft.end, abroad: draft.abroad, climate: draft.climate, acts: draft.acts });
+    // people: keep ids by name
+    const old = t.people; t.people = draft.people.map(p => old.find(o => o.name === p.name) || p);
+    const ids = new Set(t.people.map(p => p.id)); t.items.forEach(i => { if (i.who && !ids.has(i.who)) i.who = ''; });
+    save(); $('#tripDlg').close(); renderAll(); toast('여행 정보를 고쳤어요. 새 일정에 맞는 짐은 추천 더 받기로 넣을 수 있어요.');
+    return;
+  }
+  const t = Object.assign({ id: uid(), created: Date.now(), phase: 'pack', fed: false }, draft);
+  t.items = tdItems(t);
+  D.trips.push(t); D.cur = t.id; save(); $('#tripDlg').close();
+  F.q = ''; F.f = 'all'; F.bag = ''; F.who = ''; $('#pq').value = '';
+  setTab('pack'); toast(`${t.name} 짐 목록을 만들었어요 · ${t.items.length}개`);
+}
+async function delTrip(id) {
+  const t = D.trips.find(x => x.id === id); if (!t) return;
+  if (!await confirmDlg('여행을 지울까요?', `${t.name}의 짐 목록 ${t.items.length}개가 함께 지워져요.`, '지우기', true)) return;
+  snap(); D.trips = D.trips.filter(x => x !== t); if (D.cur === id) D.cur = (D.trips[D.trips.length - 1] || {}).id || '';
+  save(); if ($('#tripDlg').open) $('#tripDlg').close(); renderAll(); undoToast('여행을 지웠어요');
+}
+
+/* ---------- Bag dialog ---------- */
+let bgEditing = null, bgKind = 'cabin';
+function openBag(id) {
+  const t = cur(); const b = id ? bagById(t, id) : null; bgEditing = id || null;
+  $('#bgT').textContent = b ? '가방 고치기' : '가방 추가'; $('#bgDel').hidden = !b;
+  $('#bgName').value = b ? b.name : ''; bgKind = b ? b.kind : 'other'; $('#bgLimit').value = b && +b.limit ? b.limit : '';
+  bgRender(); $('#bgDlg').showModal(); setTimeout(() => $('#bgName').focus(), 30);
+}
+function bgRender() { $('#bgKind').innerHTML = BAGK.map(k => `<button data-k="${k.k}" aria-pressed="${bgKind === k.k}">${k.n}</button>`).join(''); $('#bgHint').hidden = !['cabin', 'checked'].includes(bgKind); }
+function saveBag() {
+  const t = cur(); const name = $('#bgName').value.trim() || bagK(bgKind).n + ' 가방';
+  const limit = Math.max(0, +$('#bgLimit').value || 0);
+  if (bgEditing) Object.assign(bagById(t, bgEditing), { name, kind: bgKind, limit });
+  else t.bags.push({ id: uid(), name, kind: bgKind, limit });
+  save(); $('#bgDlg').close(); renderAll();
+}
+function delBag() {
+  const t = cur(); const b = bagById(t, bgEditing); if (!b) return;
+  snap(); t.bags = t.bags.filter(x => x !== b); t.items.forEach(i => { if (i.bag === b.id) i.bag = ''; }); if (F.bag === b.id) F.bag = '';
+  save(); $('#bgDlg').close(); renderAll(); undoToast(`${b.name}을(를) 뺐어요. 안에 있던 짐은 가방 미정이 됐어요.`);
+}
+
+/* ---------- Library dialog ---------- */
+let lbEditing = null, lbState = {};
+function openLib(id, preset) {
+  const l = id ? D.lib.find(x => x.id === id) : null; lbEditing = id || null;
+  const o = l || Object.assign({ name: '', cat: 'etc', n: 1, per: 't', max: 0, c: '', w: 0, fl: [], pp: false }, preset || {});
+  $('#lbT').innerHTML = (l ? '사전 물건 고치기' : '사전에 물건 추가') + '<small>어떤 여행에 몇 개를 챙길지 정해 두면 새 여행에서 알아서 넣어요</small>';
+  $('#lbCat').innerHTML = CATS.map(c => `<option value="${c.k}">${c.n}</option>`).join('');
+  $('#lbName').value = o.name; $('#lbCat').value = o.cat; $('#lbN').value = o.n; $('#lbPer').value = o.per; $('#lbMax').value = +o.max || '';
+  $('#lbPP').checked = !!o.pp; $('#lbW').value = +o.w || '';
+  const toks = String(o.c || '').split(/\s+/).filter(Boolean);
+  lbState = { conds: toks.filter(k => TOK[k] && k !== 'abroad' && k !== 'dom'), ab: toks.includes('abroad') ? 'abroad' : toks.includes('dom') ? 'dom' : '' };
+  const nt = toks.find(k => /^N\d+$/.test(k)); $('#lbNights').value = nt ? nt.slice(1) : '';
+  ['last', 'liq', 'batt', 'nocab', 'cons'].forEach(f => $('#lb' + { last: 'Last', liq: 'Liq', batt: 'Batt', nocab: 'NoCab', cons: 'Cons' }[f]).checked = (o.fl || []).includes(f));
+  $('#lbUse').textContent = l ? `${l.use || 0}번 씀 · ${l.skip || 0}번 안 씀` : '아직 없어요';
+  $('#lbDel').hidden = !l;
+  const resetBtn = l && (l.use || l.skip) ? ' <button class="linkbtn" id="lbResetUse" type="button">기록 지우기</button>' : '';
+  $('#lbUse').innerHTML = esc($('#lbUse').textContent) + resetBtn;
+  lbRender(); $('#lbDlg').showModal();
+}
+function lbRender() {
+  $('#lbConds').innerHTML = [...CLIMATE, ...ACTS].map(([k, n]) => `<button class="chip${HARD.has(k) ? ' req' : ''}" data-k="${k}" aria-pressed="${lbState.conds.includes(k)}">${n}</button>`).join('');
+  $$('#lbAbroad button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === lbState.ab));
+  const per = $('#lbPer').value; $('#lbMax').disabled = per === 't';
+  const l = { n: +$('#lbN').value || 1, per, max: +$('#lbMax').value || 0, pp: $('#lbPP').checked };
+  const ex = [1, 3, 5].map(d => `${d === 1 ? '당일' : `${d - 1}박 ${d}일`} ${libQty(l, { start: dk(today0()), end: dk(addDays(today0(), d - 1)) })}개`).join(' · ');
+  $('#lbRule').innerHTML = `${esc(ruleText(l))} → ${ex}`;
+}
+function saveLib() {
+  const name = $('#lbName').value.trim(); if (!name) { $('#lbName').focus(); return; }
+  const c = [...lbState.conds]; if (lbState.ab) c.push(lbState.ab); const nn = Math.round(+$('#lbNights').value || 0); if (nn > 0) c.push('N' + nn);
+  const fl = []; [['Last', 'last'], ['Liq', 'liq'], ['Batt', 'batt'], ['NoCab', 'nocab'], ['Cons', 'cons']].forEach(([a, f]) => { if ($('#lb' + a).checked) fl.push(f); });
+  const o = { name, cat: $('#lbCat').value, n: clamp(+$('#lbN').value || 1, 0.5, 99), per: $('#lbPer').value, max: Math.round(+$('#lbMax').value || 0), c: c.join(' '), w: Math.max(0, Math.round(+$('#lbW').value || 0)), fl, pp: $('#lbPP').checked };
+  if (lbEditing) Object.assign(D.lib.find(x => x.id === lbEditing), o);
+  else D.lib.push(Object.assign({ id: 'U' + uid(), use: 0, skip: 0 }, o));
+  save(); $('#lbDlg').close(); renderAll(); refreshDatalist(); toast(lbEditing ? '사전을 고쳤어요' : `${name}을(를) 사전에 넣었어요`);
+}
+function delLib() {
+  const l = D.lib.find(x => x.id === lbEditing); if (!l) return;
+  snap(); D.lib = D.lib.filter(x => x !== l); save(); $('#lbDlg').close(); renderAll(); refreshDatalist(); undoToast(`${l.name}을(를) 사전에서 지웠어요`);
+}
+function refreshDatalist() { $('#libNames').innerHTML = D.lib.map(l => `<option value="${esc(l.name)}"></option>`).join(''); }
+
+/* ---------- Side actions ---------- */
+function tripText(t) {
+  const lines = [`[${t.name}] ${tripDates(t)} · ${tripLen(t)}${t.dest ? ' · ' + t.dest : ''}`];
+  for (const g of groupsOf(t, t.items)) {
+    lines.push('', `■ ${g.h}`);
+    g.items.forEach(it => { const who = S.group !== 'who' && whoById(t, it.who); lines.push(`${isDone(t, it) ? '☑' : '☐'} ${it.name}${it.cat !== 'todo' && it.qty > 1 ? ' ×' + it.qty : ''}${who ? ' (' + who.name + ')' : ''}${it.buy ? ' · 살 것' : ''}`); });
+  }
+  lines.push('', '— Packer · outgrid');
+  return lines.join('\n');
+}
+function printTrip(t) {
+  const groups = groupsOf(t, t.items);
+  $('#printArea').innerHTML = `<h1>${esc(t.name)}</h1><div class="pm">${esc([t.dest, tripDates(t), tripLen(t), t.people.map(p => p.name).join(', ')].filter(Boolean).join(' · '))} · 짐 ${t.items.length}개</div><div class="cols">${groups.map(g => `<section><h2>${esc(g.h)} (${g.items.length})</h2><ul>${g.items.map(it => { const b = S.group !== 'bag' && bagById(t, it.bag); const who = S.group !== 'who' && whoById(t, it.who); return `<li><span class="bx">${isDone(t, it) ? '✓' : ''}</span><span>${esc(it.name)}${it.cat !== 'todo' && it.qty > 1 ? ' ×' + it.qty : ''}${it.buy ? ' (살 것)' : ''}</span><span class="q">${esc([who && who.name, b && b.name].filter(Boolean).join(' · '))}</span></li>`; }).join('')}</ul></section>`).join('')}</div>`;
+  setTimeout(() => window.print(), 50);
+}
+function regen() {
+  const t = cur(); const add = genFromLib(t, true).filter(n => !t.items.some(i => (i.lib && i.lib === n.lib || norm(i.name) === norm(n.name)) && (i.who || '') === (n.who || '')));
+  if (!add.length) { toast('더 넣을 추천 짐이 없어요'); return; }
+  snap(); add.forEach(i => t.items.push(i)); save(); renderAll(); undoToast(`추천 짐 ${add.length}개를 더 넣었어요`);
+}
+function feedback() {
+  const t = cur();
+  if (t.fed && t.fedMap) for (const [lid, un] of Object.entries(t.fedMap)) { const l = D.lib.find(x => x.id === lid); if (l) { if (un) l.skip = Math.max(0, (l.skip || 0) - 1); else l.use = Math.max(0, (l.use || 0) - 1); } }
+  const map = {};
+  t.items.forEach(i => { if (!i.lib || i.cat === 'todo' || i.lib in map) return; const l = D.lib.find(x => x.id === i.lib); if (!l) return; const un = t.items.filter(x => x.lib === i.lib).every(x => x.unused); map[i.lib] = un; if (un) l.skip = (l.skip || 0) + 1; else l.use = (l.use || 0) + 1; });
+  t.fed = true; t.fedMap = map; save(); renderAll();
+  toast(`사전에 반영했어요 · 쓴 물건 ${Object.values(map).filter(v => !v).length}, 안 쓴 물건 ${Object.values(map).filter(v => v).length}`);
+}
+function saveTpl() {
+  const t = cur();
+  const tp = { id: uid(), name: t.name.replace(/\s*\(복사\)$/, ''), acts: [...(t.acts || [])], climate: [...(t.climate || [])], abroad: t.abroad, people: t.people.map(p => ({ ...p })), bags: t.bags.map(b => ({ ...b })), items: t.items.map(i => ({ name: i.name, cat: i.cat, qty: i.qty, w: i.w, fl: [...(i.fl || [])], lib: i.lib, note: i.note, who: i.who })) };
+  const ex = D.tpls.find(x => x.name === tp.name);
+  if (ex) Object.assign(ex, tp, { id: ex.id }); else D.tpls.push(tp);
+  save(); renderAll(); toast(ex ? `템플릿 ${tp.name}을(를) 새로 덮었어요` : `템플릿 ${tp.name}으로 저장했어요`);
+}
+function exportTrip() { const t = cur(); download(`Packer-${t.name.replace(/[\\/:*?"<>|]/g, '_')}.json`, JSON.stringify({ app: 'packer', kind: 'trip', v: 1, trip: t }, null, 1), 'application/json'); }
+async function readJSON(file) { return JSON.parse(await file.text()); }
+async function importTripFile(f) {
+  try {
+    const j = await readJSON(f);
+    const list = j.kind === 'trip' && j.trip ? [j.trip] : j.trips || [];
+    if (!list.length) throw 0;
+    list.forEach(t => { t.id = uid(); D.trips.push(t); D.cur = t.id; });
+    save(); setTab('pack'); toast(`여행 ${list.length}개를 불러왔어요`);
+  } catch { toast('Packer 여행 파일이 아니에요', { err: true }); }
+}
+
+/* ---------- Sample ---------- */
+function makeSample() {
+  const lib = libFromDef();
+  const st = addDays(today0(), 12);
+  const D0 = { v: 1, trips: [], lib, tpls: [], cur: '' };
+  const prev = D; D = D0;
+  const p1 = { id: uid(), name: '나' }, p2 = { id: uid(), name: '민지' };
+  const t1 = { id: uid(), created: Date.now(), phase: 'pack', fed: false, name: '제주 3박 4일', dest: '제주', start: dk(st), end: dk(addDays(st, 3)), abroad: false, climate: ['hot', 'rain'], acts: ['flight', 'drive', 'beach', 'city'], people: [p1, p2],
+    bags: [{ id: uid(), name: '기내용 캐리어', kind: 'cabin', limit: 10 }, { id: uid(), name: '위탁 캐리어', kind: 'checked', limit: 23 }, { id: uid(), name: '작은 가방', kind: 'personal', limit: 0 }], items: [] };
+  t1.items = genFromLib(t1, true);
+  t1.items.forEach((it, i) => { if (it.cat === 'cloth' || it.cat === 'wash' || (it.cat === 'out' && i % 2)) it.packed = true; });
+  const sc = t1.items.find(i => i.name === '스노클 장비'); if (sc) { sc.buy = true; sc.packed = false; }
+  const pb = t1.items.find(i => i.name === '보조배터리'); if (pb) pb.bag = t1.bags[1].id;
+  t1.items.push(mkItem({ name: '렌터카 예약 확인', cat: 'doc', bag: t1.bags[2].id, note: '공항 셔틀 3번 정류장' }));
+  const ps = addDays(today0(), -40);
+  const t2 = { id: uid(), created: Date.now() - 50 * DAY, phase: 'done', fed: false, name: '도쿄 출장', dest: '도쿄', start: dk(ps), end: dk(addDays(ps, 2)), abroad: true, climate: ['mild'], acts: ['flight', 'biz', 'city'], people: [p1].map(p => ({ ...p })),
+    bags: [{ id: uid(), name: '기내용 캐리어', kind: 'cabin', limit: 10 }, { id: uid(), name: '노트북 가방', kind: 'personal', limit: 0 }], items: [] };
+  t2.items = genFromLib(t2, true);
+  t2.items.forEach(it => { it.packed = true; it.back = true; if (['카메라·메모리카드', '보조 가방', '목베개', '태블릿·전자책'].includes(it.name)) it.unused = true; });
+  D.trips.push(t2, t1); D.cur = t1.id;
+  D.tpls.push({ id: uid(), name: '주말 캠핑', acts: ['camp', 'drive', 'hike'], climate: ['mild'], abroad: false, people: [], bags: [], items: genFromLib({ start: dk(today0()), end: dk(addDays(today0(), 1)), abroad: false, climate: ['mild'], acts: ['camp', 'drive', 'hike'], people: [], bags: [] }, true).map(i => ({ name: i.name, cat: i.cat, qty: i.qty, w: i.w, fl: i.fl, lib: i.lib, note: '' })) });
+  const out = D; D = prev; return out;
+}
+
+/* ---------- Backup ---------- */
+function exportAll() { download(`Packer-백업-${todayKey()}.json`, JSON.stringify({ app: 'packer', kind: 'backup', v: 1, at: new Date().toISOString(), data: D, settings: S }, null, 1), 'application/json'); }
+async function importAll(f) {
+  try {
+    const j = await readJSON(f);
+    if (j.kind === 'trip') { await importTripFile(f); $('#setDlg').close(); return; }
+    const d = j.data || j; if (!Array.isArray(d.trips) || !Array.isArray(d.lib)) throw 0;
+    if (!await confirmDlg('백업을 불러올까요?', `지금 기록이 백업 파일 내용으로 바뀌어요. 여행 ${d.trips.length}개, 사전 ${d.lib.length}개.`, '불러오기')) return;
+    snap(); D = Object.assign({ tpls: [], cur: '' }, d); if (j.settings) S = Object.assign({}, DEF_S, j.settings);
+    save(); saveS(); $('#setDlg').close(); refreshDatalist(); renderAll(); undoToast('백업을 불러왔어요');
+  } catch { toast('Packer 백업 파일이 아니에요', { err: true }); }
+}
+
+/* ---------- Events ---------- */
+function bind() {
+  hydrateIcons();
+  document.addEventListener('click', e => {
+    const c = e.target.closest('[data-close]'); if (c) { c.closest('dialog').close(); return; }
+    const a = e.target.closest('[data-act]'); if (a) { sideAct(a.dataset.act); return; }
+    const cl = e.target.closest('[data-clear]'); if (cl) { const k = cl.dataset.clear; F[k] = ''; if (k === 'q') $('#pq').value = ''; renderAll(); return; }
+  });
+  $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) setTab(b.dataset.tab); });
+  $('#helpBtn').onclick = () => $('#helpDlg').showModal();
+  $('#setBtn').onclick = openSettings;
+  $('#sideToggle').onclick = () => { $('#side').classList.toggle('closed'); store.set('sideClosed', $('#side').classList.contains('closed')); };
+  if (store.get('sideClosed', false) && matchMedia('(max-width: 999px)').matches) $('#side').classList.add('closed');
+
+  // pack
+  $('#pq').addEventListener('input', e => { F.q = e.target.value; renderPack(); renderApplied(); });
+  $('#pFilter').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (!b) return; F.f = b.dataset.f; renderPack(); });
+  $('#pGroup').onchange = e => { S.group = e.target.value; saveS(); renderAll(); };
+  $('#pAddBtn').onclick = () => openItem();
+  $('#pBody').addEventListener('click', e => {
+    if (e.target.closest('#qaAdd')) { quickAdd(); return; }
+    const ga = e.target.closest('[data-gall]'); if (ga) { groupAll(ga.dataset.gall); return; }
+    const row = e.target.closest('.si[data-id]'); if (!row) return;
+    const q = e.target.closest('[data-q]'); if (q) { changeQty(row.dataset.id, +q.dataset.q); return; }
+    if (e.target.closest('[data-edit]')) { openItem(row.dataset.id); return; }
+    if (e.target.closest('.num, input')) return;
+    toggleItem(row.dataset.id);
+  });
+  $('#pBody').addEventListener('keydown', e => {
+    if (e.target.id === 'qaName' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); quickAdd(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.si[data-id]')) { e.preventDefault(); const id = e.target.dataset.id; toggleItem(id); const el = $(`.si[data-id="${id}"]`); el && el.focus(); }
+  });
+  // trips
+  $('#tNew').onclick = () => openTrip();
+  $('#tBody').addEventListener('click', e => {
+    const tp = e.target.closest('[data-tpl]');
+    if (tp) { const id = tp.dataset.tpl; const act = e.target.closest('[data-tpact]'); if (act && act.dataset.tpact === 'del') { snap(); const x = D.tpls.find(y => y.id === id); D.tpls = D.tpls.filter(y => y.id !== id); save(); renderAll(); undoToast(`템플릿 ${x.name}을(를) 지웠어요`); return; } const tpl = D.tpls.find(y => y.id === id); openTrip(null, { base: Object.assign({}, tpl, { dest: '', people: tpl.people && tpl.people.length ? tpl.people : [{ name: '나' }], bags: tpl.bags || [] }), src: 'tpl', srcId: id }); if (!tpl.bags || !tpl.bags.length) { autoBagsFor(); tdRender(); } return; }
+    const card = e.target.closest('[data-trip]'); if (!card) return; const id = card.dataset.trip;
+    const act = (e.target.closest('[data-tact]') || {}).dataset; const k = act ? act.tact : 'open';
+    if (k === 'del') { delTrip(id); return; }
+    if (k === 'edit') { openTrip(id); return; }
+    if (k === 'dup') { const t = D.trips.find(x => x.id === id); openTrip(null, { base: t, copy: true }); return; }
+    D.cur = id; save(); F.bag = ''; F.who = ''; setTab('pack');
+  });
+  $('#tBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-trip]')) { D.cur = e.target.dataset.trip; save(); setTab('pack'); } });
+  // library
+  $('#lq').addEventListener('input', e => { LF.q = e.target.value; renderLib(); });
+  $('#lCat').onchange = e => { LF.cat = e.target.value; renderLib(); };
+  $('#lNew').onclick = () => openLib(null, LF.cat ? { cat: LF.cat } : null);
+  $('#lBody').addEventListener('click', e => { const r = e.target.closest('[data-lib]'); if (r) openLib(r.dataset.lib); });
+  $('#lBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-lib]')) openLib(e.target.dataset.lib); });
+  // side
+  $('#sBody').addEventListener('click', e => {
+    const t = cur();
+    const ph = e.target.closest('[data-ph]'); if (ph) { t.phase = ph.dataset.ph; F.f = 'all'; save(); renderAll(); if (t.phase === 'back') toast('숙소를 나서기 전에 하나씩 다시 체크하세요'); return; }
+    const be = e.target.closest('[data-bagedit]'); if (be) { openBag(be.dataset.bagedit); return; }
+    const bg = e.target.closest('[data-bag]'); if (bg) { F.bag = F.bag === bg.dataset.bag ? '' : bg.dataset.bag; renderAll(); return; }
+    const wh = e.target.closest('[data-who]'); if (wh) { F.who = F.who === wh.dataset.who ? '' : wh.dataset.who; renderAll(); return; }
+    const kf = e.target.closest('.kpi[data-f]'); if (kf) { F.f = kf.dataset.f; renderAll(); return; }
+    const w = e.target.closest('[data-warn]'); if (w) { const x = warnings(t)[+w.dataset.warn]; if (!x) return; if (x.bag) { F.bag = x.bag; renderAll(); } else if (x.f) { F.f = x.f; renderAll(); } else if (x.ids && x.ids.length === 1) openItem(x.ids[0]); else if (x.ids) { F.q = ''; S.group = 'bag'; saveS(); renderAll(); } return; }
+    const tl = e.target.closest('[data-tolib]'); if (tl) { const n = tl.dataset.tolib; let src = null; D.trips.some(x => (src = x.items.find(i => i.name === n))); openLib(null, src ? { name: n, cat: src.cat, w: src.w, fl: src.fl } : { name: n }); return; }
+    const ti = e.target.closest('[data-tolib-item]'); if (ti) { const it = t.items.find(i => i.id === ti.dataset.tolibItem); if (it) openLib(null, { name: it.name, cat: it.cat, n: it.qty, w: it.w, fl: it.fl }); return; }
+    const lb = e.target.closest('[data-lib]'); if (lb) { openLib(lb.dataset.lib); return; }
+  });
+  $('#sBody').addEventListener('change', e => { if (e.target.id === 'tripSel') { D.cur = e.target.value; F.bag = ''; F.who = ''; save(); renderAll(); } if (e.target.id === 'tripFile' && e.target.files[0]) { importTripFile(e.target.files[0]); e.target.value = ''; } });
+  $('#sBody').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.sitem[data-bag]')) { e.preventDefault(); e.target.click(); } });
+
+  // trip dialog
+  $('#tdAbroad').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tdState.abroad = b.dataset.v === '1'; if (tdState.abroad && !tdState.acts.includes('flight')) { tdState.acts.push('flight'); if (!tdEditing && !tdBags.some(x => x.kind === 'cabin' || x.kind === 'checked')) autoBagsFor(); } tdRender(); });
+  $('#tdClimate').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; tdState.climate = tdState.climate.includes(k) ? tdState.climate.filter(x => x !== k) : [...tdState.climate, k]; tdRender(); });
+  $('#tdActs').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; tdState.acts = tdState.acts.includes(k) ? tdState.acts.filter(x => x !== k) : [...tdState.acts, k]; if ((k === 'flight' || k === 'drive') && !tdEditing && !tdState.touchedBags) autoBagsFor(); tdRender(); });
+  $('#tdBags').addEventListener('click', e => { const b = e.target.closest('[data-bag]'); if (!b) return; const n = b.dataset.bag; tdState.touchedBags = true; if (tdBags.some(x => x.name === n)) tdBags = tdBags.filter(x => x.name !== n); else { const p = BAG_PRESETS.find(x => x.name === n); if (p) tdBags.push(Object.assign({}, p)); } tdRender(); });
+  $('#tdSrc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tdState.src = b.dataset.v; tdState.srcId = ''; tdRender(); });
+  $('#tdSrcSel').onchange = e => { tdState.srcId = e.target.value; tdRender(); };
+  ['#tdStart', '#tdEnd', '#tdPeople', '#tdSkip'].forEach(s => $(s).addEventListener('change', () => { if (s === '#tdStart' && $('#tdEnd').value && $('#tdEnd').value < $('#tdStart').value) $('#tdEnd').value = $('#tdStart').value; tdRender(); }));
+  $('#tdOk').onclick = saveTrip; $('#tdDel').onclick = () => delTrip(tdEditing);
+  $('#tripDlg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT' && e.target.type === 'text') { e.preventDefault(); saveTrip(); } });
+
+  // item dialog
+  numBind($('#itQty'));
+  $('#itName').addEventListener('change', itNameChanged);
+  $('#itOk').onclick = saveItem; $('#itDel').onclick = delItem;
+  $('#itDlg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { e.preventDefault(); if (e.target.id === 'itName') itNameChanged(); saveItem(); } });
+  // lib dialog
+  $('#lbConds').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; lbState.conds = lbState.conds.includes(k) ? lbState.conds.filter(x => x !== k) : [...lbState.conds, k]; lbRender(); });
+  $('#lbAbroad').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lbState.ab = b.dataset.v; lbRender(); });
+  ['#lbN', '#lbPer', '#lbMax', '#lbPP'].forEach(s => $(s).addEventListener('input', lbRender));
+  $('#lbUse').addEventListener('click', e => { if (e.target.id === 'lbResetUse') { const l = D.lib.find(x => x.id === lbEditing); l.use = 0; l.skip = 0; save(); $('#lbUse').textContent = '0번 씀 · 0번 안 씀'; renderAll(); } });
+  $('#lbOk').onclick = saveLib; $('#lbDel').onclick = delLib;
+  // bag dialog
+  $('#bgKind').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; bgKind = b.dataset.k; if (!$('#bgLimit').value && bagK(bgKind).lim) $('#bgLimit').value = bagK(bgKind).lim; bgRender(); });
+  $('#bgOk').onclick = saveBag; $('#bgDel').onclick = delBag;
+  $('#bgDlg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') { e.preventDefault(); saveBag(); } });
+  // settings
+  $('#setW').onchange = e => { S.showW = e.target.checked; saveS(); renderAll(); };
+  $('#setSink').onchange = e => { S.sink = e.target.checked; saveS(); renderAll(); };
+  $('#setFold').onchange = e => { S.fold = e.target.checked; saveS(); renderAll(); };
+  $('#bkExport').onclick = exportAll;
+  $('#bkImport').onclick = () => $('#bkFile').click();
+  $('#bkFile').onchange = e => { if (e.target.files[0]) importAll(e.target.files[0]); e.target.value = ''; };
+  $('#bkSample').onclick = async () => { if (!await confirmDlg('예시를 다시 볼까요?', '지금 기록이 예시 여행 두 개와 처음 사전으로 바뀌어요. 먼저 백업을 받아 두면 되돌릴 수 있어요.', '예시 보기')) return; snap(); D = makeSample(); save(); refreshDatalist(); $('#setDlg').close(); setTab('pack'); undoToast('예시로 바꿨어요'); };
+  $('#wipeAll').onclick = async () => { if (!await confirmDlg('모두 지울까요?', '여행, 템플릿, 사전 기록이 모두 지워지고 처음 사전만 남아요.', '모두 지우기', true)) return; snap(); D = { v: 1, trips: [], lib: libFromDef(), tpls: [], cur: '' }; save(); refreshDatalist(); $('#setDlg').close(); renderAll(); undoToast('모두 지웠어요'); };
+
+  // keyboard
+  document.addEventListener('keydown', e => {
+    if (document.querySelector('dialog[open]')) return;
+    const tg = e.target; const typing = tg.matches('input, textarea, select');
+    if (e.key === 'Escape') { if (typing) tg.blur(); if (tab === 'pack') { F.q = ''; F.bag = ''; F.who = ''; F.f = 'all'; $('#pq').value = ''; } else if (tab === 'lib') { LF.q = ''; $('#lq').value = ''; } renderAll(); return; }
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (['1', '2', '3'].includes(e.key)) { setTab(['pack', 'trips', 'lib'][+e.key - 1]); e.preventDefault(); }
+    else if (e.key === '/') { e.preventDefault(); const s = tab === 'lib' ? $('#lq') : (tab === 'pack' ? $('#pq') : null); if (s) s.focus(); }
+    else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); if (tab === 'pack') { const q = $('#qaName'); if (q) q.focus(); else openItem(); } else if (tab === 'trips') openTrip(); else openLib(); }
+    else if ((e.key === 'g' || e.key === 'G') && tab === 'pack') { const o = ['cat', 'bag', 'who']; S.group = o[(o.indexOf(S.group) + 1) % 3]; saveS(); renderAll(); toast(`${$('#pGroup').selectedOptions[0].textContent}로 묶어 봐요`); }
+  });
+}
+function openSettings() {
+  $('#setW').checked = S.showW; $('#setSink').checked = S.sink; $('#setFold').checked = S.fold;
+  const bytes = (localStorage.getItem('packer.data') || '').length * 2;
+  $('#setUsage').textContent = `${(bytes / 1024).toFixed(0)}KB 사용 중`;
+  $('#setDlg').showModal();
+}
+async function sideAct(k) {
+  const t = cur();
+  switch (k) {
+    case 'newTrip': openTrip(); break;
+    case 'editTrip': openTrip(t.id); break;
+    case 'addBag': openBag(); break;
+    case 'rebag': { if (!await confirmDlg('가방을 다시 나눌까요?', '모든 짐을 종류에 맞춰 가방에 다시 넣어요. 서류와 전자기기, 배터리는 몸에 지니는 가방이나 기내 가방으로, 액체와 기내 제한 물건은 위탁 가방으로 가요.', '다시 나누기')) return; snap(); t.items.forEach(i => i.bag = autoBag(t, i)); save(); renderAll(); undoToast('가방을 다시 나눴어요'); break; }
+    case 'copyText': { const ok = await copyText(tripText(t)); toast(ok ? '목록을 글로 복사했어요. 메신저에 붙여 넣으세요.' : '복사하지 못했어요', { err: !ok }); break; }
+    case 'print': printTrip(t); break;
+    case 'regen': regen(); break;
+    case 'saveTpl': saveTpl(); break;
+    case 'exportTrip': exportTrip(); break;
+    case 'importTrip': $('#tripFile').click(); break;
+    case 'feed': feedback(); break;
+    case 'uncheck': { snap(); t.items.forEach(i => { if (t.phase === 'back') i.back = false; else if (t.phase === 'done') i.unused = false; else i.packed = false; }); save(); renderAll(); undoToast('체크를 모두 풀었어요'); break; }
+    case 'clearBuy': { snap(); t.items.forEach(i => i.buy = false); save(); renderAll(); undoToast('살 것 표시를 풀었어요'); break; }
+    case 'newLib': openLib(); break;
+    case 'resetLib': { if (!await confirmDlg('처음 사전으로 돌릴까요?', '고치거나 추가한 사전 물건과 쓴 기록이 지워지고 처음 사전으로 돌아가요. 여행 목록은 그대로예요.', '되돌리기', true)) return; snap(); D.lib = libFromDef(); save(); refreshDatalist(); renderAll(); undoToast('처음 사전으로 돌렸어요'); break; }
+  }
+}
+
+/* ---------- Boot ---------- */
+(function boot() {
+  if (!D || !Array.isArray(D.trips)) { D = makeSample(); save(); }
+  D.tpls ||= []; D.lib ||= libFromDef();
+  refreshDatalist();
+  bind();
+  setTab(['pack', 'trips', 'lib'].includes(tab) ? tab : 'pack');
+})();
+</script>
+</body>
+</html>
